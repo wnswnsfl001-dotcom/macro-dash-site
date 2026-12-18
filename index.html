@@ -87,6 +87,8 @@
   tr.inst-row td { background: var(--bg); font-size: 13px; }
   tr.inst-row td:first-child { padding-left: 24px; }
   .route { font-size: 12px; color: var(--sub); }
+  .extra { font-size: 12px; color: var(--sub); margin-top: 2px; white-space: nowrap; }
+  .extra .warn { color: var(--warn); } .extra .bad { color: var(--bad); }
   .bar { position: relative; height: 8px; background: var(--line); border-radius: 4px; min-width: 80px; }
   .bar span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 4px; }
   tr.acc-total td { font-weight: 600; border-top: 2px solid var(--line); }
@@ -260,6 +262,18 @@ function statusBadge(p) {
   return el('span', { class: 'badge ' + cls, text: s });
 }
 
+// 무게 · 오늘 사망 · 무접속 시각 한 줄
+function extraLine(p) {
+  const parts = [];
+  if (p.weight != null) parts.push(el('span', { class: p.weight >= 90 ? 'bad' : p.weight >= 80 ? 'warn' : '', text: `무게 ${p.weight}%` }));
+  if (p.deaths) parts.push(el('span', { class: 'bad', text: `사망 ${p.deaths}` }));
+  if (p.quiet && p.offlineMin != null) parts.push(el('span', { title: p.offlineAt, text: `무접속 ${ageText(p.offlineMin)}` }));
+  if (!parts.length) return null;
+  const d = el('div', { class: 'extra' });
+  parts.forEach((x, i) => { if (i) d.append(' · '); d.append(x); });
+  return d;
+}
+
 function ageText(min) {
   if (min == null) return '';
   if (min < 1) return '방금';
@@ -314,7 +328,7 @@ function render() {
        el('div', { class: 'note', text: `PC ${pcCount}대 · 창 ${progs.length}개` })),
     el('div', { class: 'kpi' }, el('div', { class: 'label', text: '문제' }),
        el('div', { class: 'value' + (progs.some(p => p.problem) ? ' down' : ''), text: fmtNum(progs.filter(p => p.problem).length) }),
-       el('div', { class: 'note', text: `사망·오류·응답없음(${d.staleMin}분)` })),
+       el('div', { class: 'note', text: `사망·오류·응답없음(${d.staleMin}분) · 오늘 사망 ${progs.reduce((s, p) => s + (p.deaths || 0), 0)}회` })),
     el('div', { class: 'kpi' }, el('div', { class: 'label', text: '오늘 실패' }),
        el('div', { class: 'value' + (d.todayErrors ? ' down' : ''), text: fmtNum(d.todayErrors) }),
        el('div', { class: 'note', text: '최근 200건 중 오늘 것' })),
@@ -389,7 +403,10 @@ function renderPrograms() {
       el('td', { class: 'no', text: `${ps[0].pcNo}번 ${pc}` }),
       el('td', { text: `창 ${ps.length}개` + (groups.length ? ` · 접속 ${groups.join(',')}조` : '') }),
       el('td', null, bad ? el('span', { class: 'badge b-bad', text: `문제 ${bad}` }) : el('span', { class: 'badge b-ok', text: '정상' }),
-         ' ', el('span', { class: 'muted', text: `접속 ${online}` })),
+         ' ', el('span', { class: 'muted', text: `접속 ${online}` }),
+         (() => { const dd = ps.reduce((s, p) => s + (p.deaths || 0), 0), heavy = ps.filter(p => p.weight >= 80).length;
+                  return dd || heavy ? el('div', { class: 'extra' }, dd ? el('span', { class: 'bad', text: `사망 ${dd}` }) : '', dd && heavy ? ' · ' : '',
+                    heavy ? el('span', { class: 'warn', text: `무게 80%↑ ${heavy}` }) : '') : null; })()),
       el('td', { class: 'muted', text: [...new Set(ps.map(p => p.route).filter(Boolean))].slice(0, 2).join(' / ') }),
       el('td', { class: 'num', text: fmtNum(dia) }),
       el('td', { class: 'num ' + (delta > 0 ? 'up' : delta < 0 ? 'down' : 'muted'), text: signed(delta) }),
@@ -400,7 +417,7 @@ function renderPrograms() {
     if (open) ps.forEach(p => rows.push(el('tr', { class: 'inst-row' },
       el('td', { text: p.no }),
       el('td', null, (p.group ? p.group + '조 · ' : '') + p.inst, p.character ? el('span', { class: 'muted', text: ' · ' + p.character }) : null),
-      el('td', null, statusBadge(p)),
+      el('td', null, statusBadge(p), extraLine(p)),
       el('td', null, p.location || '–', p.route ? el('div', { class: 'route', text: '오늘: ' + p.route }) : null),
       el('td', { class: 'num', text: fmtNum(p.diamonds) }),
       el('td', { class: 'num ' + (p.todayDelta > 0 ? 'up' : p.todayDelta < 0 ? 'down' : 'muted'), text: signed(p.todayDelta) }),
