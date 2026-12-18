@@ -252,7 +252,7 @@ async function load() {
 
 function statusBadge(p) {
   if (p.stale) return el('span', { class: 'badge b-bad', text: p.ageMin == null ? '보고 없음' : '응답없음' });
-  if (p.quiet) return el('span', { class: 'badge b-idle', text: p.status });
+  if (p.quiet) return el('span', { class: 'badge ' + (/완료/.test(p.status) ? 'b-ok' : 'b-idle'), text: p.status });
   const s = p.status || '알 수 없음';
   let cls = 'b-idle';
   if (/사냥|이동|진행|실행|정비|스케줄/.test(s)) cls = 'b-ok';
