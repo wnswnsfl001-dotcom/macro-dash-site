@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<title>매크로 대시보드</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #ffffff; --line: #e3e6eb; --text: #1d2230; --sub: #6b7280;
+    --ok: #15803d; --ok-bg: #dcfce7; --warn: #b45309; --warn-bg: #fef3c7;
+    --bad: #b91c1c; --bad-bg: #fee2e2; --idle: #475569; --idle-bg: #e2e8f0; --accent: #2563eb;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151b; --card: #1b1f27; --line: #2c323d; --text: #e6e8ec; --sub: #9aa3b2;
+      --ok: #4ade80; --ok-bg: #14321f; --warn: #fbbf24; --warn-bg: #3a2c0c;
+      --bad: #f87171; --bad-bg: #3b1717; --idle: #a3aec2; --idle-bg: #262c36; --accent: #60a5fa;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+         font: 14px/1.45 -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  header { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; padding: 16px 20px 4px; }
+  header h1 { font-size: 18px; margin: 0; }
+  header .sub { color: var(--sub); font-size: 13px; }
+  header button { margin-left: auto; }
+  main { padding: 12px 20px 32px; display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; min-width: 0; }
+  .card h2 { font-size: 15px; margin: 0 0 10px; display: flex; align-items: center; gap: 8px; }
+  .card h2 .count { color: var(--sub); font-weight: 400; font-size: 13px; }
+  .span12 { grid-column: span 12; } .span7 { grid-column: span 7; } .span5 { grid-column: span 5; }
+  .span6 { grid-column: span 6; }
+  @media (max-width: 900px) { .span7, .span5, .span6 { grid-column: span 12; } }
+
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; grid-column: span 12; }
+  .kpi { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; }
+  .kpi .label { color: var(--sub); font-size: 12px; }
+  .kpi .value { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi .note { font-size: 12px; color: var(--sub); }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--sub); font-weight: 500; font-size: 12px; white-space: nowrap; }
+  td.num, th.num { text-align: right; }
+  tr:last-child td { border-bottom: none; }
+  .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .scroll table { min-width: 620px; }
+  th, td { word-break: keep-all; }
+  .no { font-weight: 600; }
+  .muted { color: var(--sub); }
+  .up { color: var(--ok); } .down { color: var(--bad); }
+
+  .badge { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; white-space: nowrap; }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-bad { background: var(--bad-bg); color: var(--bad); }
+  .b-idle { background: var(--idle-bg); color: var(--idle); }
+
+  ul.list { list-style: none; margin: 0; padding: 0; }
+  ul.list li { padding: 7px 0; border-bottom: 1px solid var(--line); display: flex; gap: 8px; align-items: flex-start; }
+  ul.list li:last-child { border-bottom: none; }
+  ul.list .ts { color: var(--sub); font-size: 12px; white-space: nowrap; min-width: 86px; }
+  li.done .text { text-decoration: line-through; color: var(--sub); }
+  .pri { font-size: 11px; }
+
+  .err-row { cursor: pointer; }
+  .err-detail td { background: var(--bg); white-space: pre-wrap; font-family: ui-monospace, Consolas, monospace; font-size: 12px; }
+
+  .addrow { display: flex; gap: 6px; margin-top: 10px; }
+  .addrow input { flex: 1; min-width: 0; }
+  input, select, button { font: inherit; color: var(--text); background: var(--card);
+                          border: 1px solid var(--line); border-radius: 6px; padding: 5px 9px; }
+  button { cursor: pointer; }
+  button:hover { border-color: var(--accent); }
+  input[type=checkbox] { width: 16px; height: 16px; margin-top: 2px; accent-color: var(--accent); }
+  .filter { margin-left: auto; font-size: 12px; padding: 3px 6px; }
+
+  .toolbar { display: flex; gap: 8px; align-items: center; margin-left: auto; font-weight: 400; }
+  .toolbar input { width: 150px; font-size: 13px; padding: 3px 8px; }
+  .seg button { font-size: 12px; padding: 3px 9px; border-radius: 0; }
+  .seg button:first-child { border-radius: 6px 0 0 6px; } .seg button:last-child { border-radius: 0 6px 6px 0; }
+  .seg button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+  tr.pc-row { cursor: pointer; }
+  tr.pc-row:hover td { background: var(--bg); }
+  tr.pc-row td:first-child::before { content: '▸ '; color: var(--sub); }
+  tr.pc-row.open td:first-child::before { content: '▾ '; }
+  tr.inst-row td { background: var(--bg); font-size: 13px; }
+  tr.inst-row td:first-child { padding-left: 24px; }
+  .route { font-size: 12px; color: var(--sub); }
+  .bar { position: relative; height: 8px; background: var(--line); border-radius: 4px; min-width: 80px; }
+  .bar span { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); border-radius: 4px; }
+  tr.acc-total td { font-weight: 600; border-top: 2px solid var(--line); }
+  .spark { display: block; width: 100%; height: 44px; margin-top: 6px; }
+  .empty { color: var(--sub); padding: 8px 0; }
+  #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
+           padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  #toast.show { opacity: .92; }
+</style>
+</head>
+<body>
+<header>
+  <h1>리니지M 매크로 대시보드</h1>
+  <span class="sub" id="updated">불러오는 중…</span>
+  <button id="refresh" type="button">새로고침</button>
+</header>
+
+<main>
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card span12">
+    <h2>PC별 현황 <span class="count" id="progCount"></span>
+      <span class="toolbar">
+        <input id="search" type="search" placeholder="PC·캐릭터·창 검색">
+        <span class="seg"><button type="button" data-f="all" class="on">전체</button><button type="button" data-f="problem">문제만</button></span>
+        <button type="button" id="expandAll">모두 펼치기</button>
+      </span>
+    </h2>
+    <div class="scroll"><table id="progTable">
+      <thead><tr>
+        <th>PC</th><th>창 / 캐릭터</th><th>상태</th><th>위치 · 오늘 코스</th>
+        <th class="num">다이아</th><th class="num">오늘</th><th>버전</th><th>마지막 보고</th><th>메시지</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="card span12">
+    <h2>다이아 정리 <span class="count" id="accCount"></span>
+      <span class="toolbar">
+        <span class="seg" id="accSort"><button type="button" data-s="pc" class="on">PC순</button><button type="button" data-s="dia">다이아 많은 순</button></span>
+        <button type="button" id="accExpand">모두 펼치기</button>
+      </span>
+    </h2>
+    <div class="scroll"><table id="accTable">
+      <thead><tr><th>PC</th><th>계정</th><th>캐릭터</th><th class="num">다이아</th><th class="num">오늘</th><th>비중</th><th>마지막 갱신</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">계정 이름은 매크로가 보내거나(<code>status(..., account="계정")</code>), 구글시트 ‘계정’ 탭에 PC번호·조·창별로 적으면 됩니다. 비어 있으면 ‘계정 미입력’으로 묶여요.</p>
+  </section>
+
+  <section class="card span7">
+    <h2>오늘 스케줄 <span class="count" id="schCount"></span></h2>
+    <div class="scroll"><table id="schTable">
+      <thead><tr><th>시작</th><th>대상</th><th>코스</th><th class="num">해당 창</th><th>메모</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">구글시트 ‘스케줄규칙’ 탭에 규칙을 적으면 오늘 코스가 자동 계산됩니다. 사이클 시작일·길이는 ‘설정’ 탭에서 바꿔요. 같은 시각에 규칙이 겹치면 칸을 더 많이 지정한 규칙이 이기고, 같으면 PC &gt; 조 &gt; 창 &gt; 요일 &gt; 사이클 순입니다.</p>
+  </section>
+
+  <section class="card span5">
+    <h2>앞으로 할 일 <span class="count" id="todoCount"></span></h2>
+    <ul class="list" id="todoList"></ul>
+    <form class="addrow" id="todoForm">
+      <input id="todoText" placeholder="할 일 추가" maxlength="300">
+      <select id="todoPri"><option>높음</option><option selected>보통</option><option>낮음</option></select>
+      <button type="submit">추가</button>
+    </form>
+  </section>
+
+  <section class="card span7">
+    <h2>실패 로그 <span class="count" id="errCount"></span>
+      <select class="filter" id="errFilter"><option value="">전체 프로그램</option></select>
+    </h2>
+    <div class="scroll"><table id="errTable">
+      <thead><tr><th>시각</th><th>프로그램</th><th>단계</th><th>내용</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="card span5">
+    <h2>진행 상황</h2>
+    <ul class="list" id="progList"></ul>
+    <form class="addrow" id="progForm">
+      <input id="progText" placeholder="진행 상황 메모" maxlength="500">
+      <button type="submit">기록</button>
+    </form>
+  </section>
+</main>
+<div id="toast"></div>
+
+<script>
+const VIEW_KEY = (() => {
+  const fromUrl = new URLSearchParams(location.hash.slice(1)).get('k') || new URLSearchParams(location.search).get('k');
+  if (fromUrl) { try { localStorage.setItem('dashViewKey', fromUrl); } catch (e) {} return fromUrl; }
+  let k = null;
+  try { k = localStorage.getItem('dashViewKey'); } catch (e) {}
+  if (!k) {
+    k = (prompt('대시보드 키를 입력하세요 (처음 한 번만)') || '').trim();
+    if (k) { try { localStorage.setItem('dashViewKey', k); } catch (e) {} }
+  }
+  return k || '';
+})();
+const REFRESH_MS = 60 * 1000;
+let data = null;
+const openErrors = new Set();
+const openPcs = new Set();
+const openAccPcs = new Set();
+let accSort = 'pc';
+let progFilter = 'all';
+
+/* 화면에 넣는 값은 모두 textContent로 (HTML로 해석하지 않음) */
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  if (attrs) for (const [k, v] of Object.entries(attrs)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') n.className = v;
+    else if (k === 'text') n.textContent = v;
+    else if (k.startsWith('on')) n.addEventListener(k.slice(2), v);
+    else n.setAttribute(k, v === true ? '' : v);
+  }
+  for (const c of kids) if (c != null) n.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  return n;
+}
+const fmtNum = n => n == null ? '–' : Number(n).toLocaleString('ko-KR');
+const signed = n => n == null ? '–' : (n > 0 ? '+' : '') + Number(n).toLocaleString('ko-KR');
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// 구글 웹앱 안에서는 google.script.run, 독립 HTML에서는 데이터 주소(API_URL)로 통신
+const API_URL = 'https://script.google.com/macros/s/AKfycbx7Xwz5nX4jOk60vb9wpl6KaHiLMlroDI3AXAAyLeVDZV3X7e3qDUKpqDeYz1O8BKIh/exec';
+async function fetchJson(url, opts) {
+  const r = await fetch(url, Object.assign({ credentials: 'omit', redirect: 'follow' }, opts));
+  const j = await r.json();
+  if (!j.ok) throw new Error(j.err || '실패');
+  return j;
+}
+function call(fn, ...args) {
+  if (window.google && google.script && google.script.run) {
+    return new Promise((resolve, reject) => {
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](VIEW_KEY, ...args);
+    });
+  }
+  if (fn === 'getData') return fetchJson(API_URL + '?api=data&k=' + encodeURIComponent(VIEW_KEY)).then(j => j.data);
+  return fetchJson(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify({ view: VIEW_KEY, action: fn, args }) }).then(j => j.result);
+}
+
+async function load() {
+  try {
+    data = await call('getData');
+    render();
+  } catch (e) {
+    document.getElementById('updated').textContent = '불러오기 실패: ' + (e && e.message || e);
+  }
+}
+
+function statusBadge(p) {
+  if (p.stale) return el('span', { class: 'badge b-bad', text: p.ageMin == null ? '보고 없음' : '응답없음' });
+  if (p.quiet) return el('span', { class: 'badge b-idle', text: p.status });
+  const s = p.status || '알 수 없음';
+  let cls = 'b-idle';
+  if (/사냥|이동|진행|실행|정비|스케줄/.test(s)) cls = 'b-ok';
+  if (/대기|무접속|마을/.test(s)) cls = 'b-idle';
+  if (/사망|오류|실패|꺼짐|튕김|멈춤/.test(s)) cls = 'b-bad';
+  if (/복구|재시작|경고/.test(s)) cls = 'b-warn';
+  return el('span', { class: 'badge ' + cls, text: s });
+}
+
+function ageText(min) {
+  if (min == null) return '';
+  if (min < 1) return '방금';
+  if (min < 60) return min + '분 전';
+  if (min < 1440) return Math.floor(min / 60) + '시간 전';
+  return Math.floor(min / 1440) + '일 전';
+}
+
+function sparkline(points) {
+  const vals = points.map(p => p.total);
+  const known = vals.filter(v => v != null);
+  if (known.length < 2) return null;
+  const min = Math.min(...known), max = Math.max(...known), w = 140, h = 40, pad = 3;
+  const x = i => pad + i * (w - 2 * pad) / (vals.length - 1);
+  const y = v => max === min ? h / 2 : h - pad - (v - min) * (h - 2 * pad) / (max - min);
+  let d = '';
+  vals.forEach((v, i) => { if (v != null) d += (d ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1); });
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', `0 0 ${w} ${h}`); svg.setAttribute('class', 'spark'); svg.setAttribute('preserveAspectRatio', 'none');
+  const path = document.createElementNS(ns, 'path');
+  path.setAttribute('d', d); path.setAttribute('fill', 'none'); path.setAttribute('stroke', 'currentColor');
+  path.setAttribute('stroke-width', '2'); path.setAttribute('vector-effect', 'non-scaling-stroke');
+  const title = document.createElementNS(ns, 'title');
+  title.textContent = '최근 7일 총 다이아: ' + points.map(p => p.day + ' ' + fmtNum(p.total)).join(', ');
+  svg.append(title, path);
+  svg.style.color = 'var(--accent)';
+  return svg;
+}
+
+function render() {
+  const d = data;
+  document.getElementById('updated').textContent =
+    `${d.today} (${d.weekday}) · ${d.now} 기준 · 1분마다 자동 새로고침`;
+
+  // 요약
+  const progs = d.programs;
+  const total = progs.reduce((s, p) => s + (p.diamonds || 0), 0);
+  const delta = progs.reduce((s, p) => s + (p.todayDelta || 0), 0);
+  const alive = progs.filter(p => !p.stale && !p.quiet).length;
+  const quiet = progs.filter(p => p.quiet).length;
+  const pcCount = new Set(progs.map(p => p.pc)).size;
+  const todoLeft = d.todos.filter(t => !t.done).length;
+  const kpis = document.getElementById('kpis');
+  kpis.replaceChildren(
+    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '총 다이아' }),
+       el('div', { class: 'value', text: fmtNum(total) }),
+       el('div', { class: 'note' }, el('span', { class: delta > 0 ? 'up' : delta < 0 ? 'down' : '', text: '오늘 ' + signed(delta) })),
+       sparkline(d.diaTrend)),
+    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '접속 중 / 무접속' }),
+       el('div', { class: 'value', text: `${alive} / ${quiet}` }),
+       el('div', { class: 'note', text: `PC ${pcCount}대 · 창 ${progs.length}개` })),
+    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '문제' }),
+       el('div', { class: 'value' + (progs.some(p => p.problem) ? ' down' : ''), text: fmtNum(progs.filter(p => p.problem).length) }),
+       el('div', { class: 'note', text: `사망·오류·응답없음(${d.staleMin}분)` })),
+    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '오늘 실패' }),
+       el('div', { class: 'value' + (d.todayErrors ? ' down' : ''), text: fmtNum(d.todayErrors) }),
+       el('div', { class: 'note', text: '최근 200건 중 오늘 것' })),
+    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '사이클' }),
+       el('div', { class: 'value', text: `${d.cycleDay}일차` }),
+       el('div', { class: 'note', text: `${d.cycleLen}일 사이클 · ${d.weekday}요일 · 규칙 ${d.schedule.length}개` })),
+    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '남은 할 일' }),
+       el('div', { class: 'value', text: fmtNum(todoLeft) }),
+       el('div', { class: 'note', text: `전체 ${d.todos.length}개` })),
+  );
+
+  renderPrograms();
+  renderAccounts();
+
+  // 스케줄
+  document.getElementById('schCount').textContent = `${d.cycleDay}일차 · ${d.weekday}요일 · ${d.schedule.length}건`;
+  const st = document.querySelector('#schTable tbody');
+  st.replaceChildren(...(d.schedule.length ? d.schedule.map(s => el('tr', null,
+    el('td', { text: s.start || '하루 종일' }),
+    el('td', { text: s.scope }),
+    el('td', { text: s.route }),
+    el('td', { class: 'num', text: fmtNum(s.count) }),
+    el('td', { class: 'muted', text: s.memo }),
+  )) : [el('tr', null, el('td', { colspan: 5, class: 'empty', text: '오늘 해당하는 규칙이 없어요.' }))]));
+
+  // 할 일 (안 한 것 먼저, 우선순위 순)
+  const pri = { '높음': 0, '보통': 1, '낮음': 2 };
+  const todos = [...d.todos].sort((a, b) => a.done - b.done || (pri[a.priority] ?? 1) - (pri[b.priority] ?? 1) || a.no - b.no);
+  document.getElementById('todoCount').textContent = `${todoLeft} 남음`;
+  document.getElementById('todoList').replaceChildren(...(todos.length ? todos.map(t => el('li', { class: t.done ? 'done' : '' },
+    el('input', { type: 'checkbox', checked: t.done, 'aria-label': '완료',
+      onchange: e => update('setTodoDone', t.row, e.target.checked, () => { t.done = e.target.checked; render(); }) }),
+    el('span', { class: 'text' }, t.text, ' ',
+      el('span', { class: 'badge pri ' + (t.priority === '높음' ? 'b-bad' : t.priority === '낮음' ? 'b-idle' : 'b-warn'), text: t.priority })),
+  )) : [el('li', { class: 'empty', text: '할 일이 없어요.' })]));
+
+  // 실패 로그
+  const filter = document.getElementById('errFilter');
+  const keep = filter.value;
+  const ids = [...new Set(d.errors.map(e => e.id))].sort();
+  filter.replaceChildren(el('option', { value: '', text: '전체 프로그램' }), ...ids.map(id => el('option', { value: id, text: id })));
+  filter.value = ids.includes(keep) ? keep : '';
+  renderErrors();
+
+  // 진행 상황
+  document.getElementById('progList').replaceChildren(...(d.progress.length ? d.progress.map(p => el('li', null,
+    el('span', { class: 'ts', text: p.ts.slice(5) }),
+    el('span', null, p.text, p.author ? el('span', { class: 'muted', text: ' · ' + p.author }) : null),
+  )) : [el('li', { class: 'empty', text: '기록이 없어요.' })]));
+}
+
+function renderPrograms() {
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  const all = data.programs;
+  const list = all.filter(p => (progFilter !== 'problem' || p.problem) &&
+    (!q || [p.pc, p.no, p.inst, p.character, p.location, p.status, String(p.pcNo)].some(v => String(v).toLowerCase().includes(q))));
+  const pcs = new Map();
+  list.forEach(p => { if (!pcs.has(p.pc)) pcs.set(p.pc, []); pcs.get(p.pc).push(p); });
+  document.getElementById('progCount').textContent = `PC ${new Set(all.map(p => p.pc)).size}대 · 창 ${all.length}개` + (list.length !== all.length ? ` (표시 ${list.length})` : '');
+  const autoOpen = !!q || progFilter === 'problem';
+  const rows = [];
+  for (const [pc, ps] of pcs) {
+    const open = autoOpen || openPcs.has(pc);
+    const dia = ps.reduce((s, p) => s + (p.diamonds || 0), 0);
+    const delta = ps.reduce((s, p) => s + (p.todayDelta || 0), 0);
+    const bad = ps.filter(p => p.problem).length;
+    const online = ps.filter(p => !p.quiet && !p.stale).length;
+    const groups = [...new Set(ps.filter(p => !p.quiet && !p.stale && p.group).map(p => p.group))];
+    const latest = Math.min(...ps.map(p => p.ageMin == null ? Infinity : p.ageMin));
+    const versions = [...new Set(ps.map(p => p.version).filter(Boolean))];
+    rows.push(el('tr', { class: 'pc-row' + (open ? ' open' : ''), onclick: () => { openPcs.has(pc) ? openPcs.delete(pc) : openPcs.add(pc); renderPrograms(); } },
+      el('td', { class: 'no', text: `${ps[0].pcNo}번 ${pc}` }),
+      el('td', { text: `창 ${ps.length}개` + (groups.length ? ` · 접속 ${groups.join(',')}조` : '') }),
+      el('td', null, bad ? el('span', { class: 'badge b-bad', text: `문제 ${bad}` }) : el('span', { class: 'badge b-ok', text: '정상' }),
+         ' ', el('span', { class: 'muted', text: `접속 ${online}` })),
+      el('td', { class: 'muted', text: [...new Set(ps.map(p => p.route).filter(Boolean))].slice(0, 2).join(' / ') }),
+      el('td', { class: 'num', text: fmtNum(dia) }),
+      el('td', { class: 'num ' + (delta > 0 ? 'up' : delta < 0 ? 'down' : 'muted'), text: signed(delta) }),
+      el('td', { class: versions.length > 1 ? 'down' : 'muted', title: versions.length > 1 ? '버전이 섞여 있어요' : null, text: versions.join(', ') || '–' }),
+      el('td', { class: 'muted', text: latest === Infinity ? '–' : ageText(latest) }),
+      el('td'),
+    ));
+    if (open) ps.forEach(p => rows.push(el('tr', { class: 'inst-row' },
+      el('td', { text: p.no }),
+      el('td', null, (p.group ? p.group + '조 · ' : '') + p.inst, p.character ? el('span', { class: 'muted', text: ' · ' + p.character }) : null),
+      el('td', null, statusBadge(p)),
+      el('td', null, p.location || '–', p.route ? el('div', { class: 'route', text: '오늘: ' + p.route }) : null),
+      el('td', { class: 'num', text: fmtNum(p.diamonds) }),
+      el('td', { class: 'num ' + (p.todayDelta > 0 ? 'up' : p.todayDelta < 0 ? 'down' : 'muted'), text: signed(p.todayDelta) }),
+      el('td', { class: 'muted', text: p.version || '–' }),
+      el('td', { class: p.stale ? 'down' : 'muted', title: p.updated, text: ageText(p.ageMin) || '–' }),
+      el('td', { class: 'muted', text: p.message || '' }),
+    )));
+  }
+  document.querySelector('#progTable tbody').replaceChildren(...(rows.length ? rows :
+    [el('tr', null, el('td', { colspan: 9, class: 'empty', text: all.length ? '조건에 맞는 창이 없어요.' : '아직 보고한 프로그램이 없어요. 매크로에 dash_sync를 연결하면 여기에 나타납니다.' }))]));
+}
+
+function renderAccounts() {
+  const accs = data.accounts || [];
+  const total = accs.reduce((s, a) => s + a.diamonds, 0);
+  const byPc = new Map();
+  accs.forEach(a => { if (!byPc.has(a.pc)) byPc.set(a.pc, []); byPc.get(a.pc).push(a); });
+  let pcs = [...byPc.entries()].map(([pc, list]) => ({ pc, pcNo: list[0].pcNo, list,
+    dia: list.reduce((s, a) => s + a.diamonds, 0), delta: list.reduce((s, a) => s + a.todayDelta, 0),
+    age: Math.min(...list.map(a => a.ageMin == null ? Infinity : a.ageMin)) }));
+  if (accSort === 'dia') { pcs.sort((a, b) => b.dia - a.dia); pcs.forEach(p => p.list = [...p.list].sort((a, b) => b.diamonds - a.diamonds)); }
+  const named = accs.filter(a => a.account.charAt(0) !== '(').length;
+  document.getElementById('accCount').textContent = `PC ${pcs.length}대 · 계정 ${named}개` + (named < accs.length ? ' · 미입력 있음' : '');
+  const max = Math.max(1, ...pcs.map(p => p.dia));
+  const bar = (v, m) => el('div', { class: 'bar', title: total ? (v / total * 100).toFixed(1) + '%' : '' }, Object.assign(el('span'), { style: `width:${Math.max(0, Math.min(100, v / m * 100))}%` }));
+  const rows = [];
+  pcs.forEach(p => {
+    const open = openAccPcs.has(p.pc);
+    rows.push(el('tr', { class: 'pc-row' + (open ? ' open' : ''), onclick: () => { openAccPcs.has(p.pc) ? openAccPcs.delete(p.pc) : openAccPcs.add(p.pc); renderAccounts(); } },
+      el('td', { class: 'no', text: `${p.pcNo}번 ${p.pc}` }),
+      el('td', { class: 'muted', text: `계정 ${p.list.length}개` }),
+      el('td', { class: 'muted', text: `${p.list.reduce((s, a) => s + a.chars.length, 0)}명` }),
+      el('td', { class: 'num', text: fmtNum(p.dia) }),
+      el('td', { class: 'num ' + (p.delta > 0 ? 'up' : p.delta < 0 ? 'down' : 'muted'), text: signed(p.delta) }),
+      el('td', null, bar(p.dia, max)),
+      el('td', { class: 'muted', text: p.age === Infinity ? '–' : ageText(p.age) }),
+    ));
+    if (open) {
+      const amax = Math.max(1, ...p.list.map(a => a.diamonds));
+      p.list.forEach(a => rows.push(el('tr', { class: 'inst-row' },
+        el('td'),
+        el('td', { class: a.account.charAt(0) === '(' ? 'muted' : '', text: a.account }),
+        el('td', { class: 'muted', text: a.chars.join(', ') || '–' }),
+        el('td', { class: 'num', text: a.known ? fmtNum(a.diamonds) : '–' }),
+        el('td', { class: 'num ' + (a.todayDelta > 0 ? 'up' : a.todayDelta < 0 ? 'down' : 'muted'), text: signed(a.todayDelta) }),
+        el('td', null, bar(a.diamonds, amax)),
+        el('td', { class: 'muted', text: ageText(a.ageMin) || '–' }),
+      )));
+    }
+  });
+  if (pcs.length) rows.push(el('tr', { class: 'acc-total' },
+    el('td', { text: '합계' }), el('td'), el('td'),
+    el('td', { class: 'num', text: fmtNum(total) }),
+    el('td', { class: 'num', text: signed(pcs.reduce((s, p) => s + p.delta, 0)) }), el('td'), el('td')));
+  document.querySelector('#accTable tbody').replaceChildren(...(rows.length ? rows :
+    [el('tr', null, el('td', { colspan: 7, class: 'empty', text: '아직 다이아 보고가 없어요.' }))]));
+}
+
+function renderErrors() {
+  const f = document.getElementById('errFilter').value;
+  const list = data.errors.filter(e => !f || e.id === f);
+  document.getElementById('errCount').textContent = `${list.length}건`;
+  const tb = document.querySelector('#errTable tbody');
+  const rows = [];
+  list.forEach((e, i) => {
+    const key = e.ts + e.id + e.message;
+    const open = openErrors.has(key);
+    rows.push(el('tr', { class: 'err-row', title: e.detail ? '눌러서 상세 보기' : null,
+      onclick: () => { if (!e.detail) return; open ? openErrors.delete(key) : openErrors.add(key); renderErrors(); } },
+      el('td', { class: 'muted', text: e.ts.slice(5) }),
+      el('td', { text: e.id }),
+      el('td', { text: e.stage || '–' }),
+      el('td', null, e.message, e.version ? el('span', { class: 'muted', text: '  v' + e.version }) : null, e.detail ? (open ? ' ▴' : ' ▾') : null),
+    ));
+    if (open) rows.push(el('tr', { class: 'err-detail' }, el('td', { colspan: 4, text: e.detail })));
+  });
+  tb.replaceChildren(...(rows.length ? rows : [el('tr', null, el('td', { colspan: 4, class: 'empty', text: '실패 기록이 없어요.' }))]));
+}
+
+async function update(fn, row, value, onOk) {
+  try { await call(fn, row, value); onOk(); toast('저장했어요'); }
+  catch (e) { toast('저장 실패: ' + (e && e.message || e)); load(); }
+}
+
+document.getElementById('errFilter').addEventListener('change', renderErrors);
+document.querySelectorAll('#accSort button').forEach(b => b.addEventListener('click', () => {
+  accSort = b.dataset.s;
+  document.querySelectorAll('#accSort button').forEach(x => x.classList.toggle('on', x === b));
+  if (data) renderAccounts();
+}));
+document.getElementById('accExpand').addEventListener('click', ev => {
+  if (!data) return;
+  const pcs = [...new Set((data.accounts || []).map(a => a.pc))];
+  const allOpen = pcs.length && pcs.every(pc => openAccPcs.has(pc));
+  pcs.forEach(pc => allOpen ? openAccPcs.delete(pc) : openAccPcs.add(pc));
+  ev.target.textContent = allOpen ? '모두 펼치기' : '모두 접기';
+  renderAccounts();
+});
+document.getElementById('search').addEventListener('input', () => data && renderPrograms());
+document.querySelectorAll('.seg:not(#accSort) button').forEach(b => b.addEventListener('click', () => {
+  progFilter = b.dataset.f;
+  document.querySelectorAll('.seg:not(#accSort) button').forEach(x => x.classList.toggle('on', x === b));
+  if (data) renderPrograms();
+}));
+document.getElementById('expandAll').addEventListener('click', ev => {
+  if (!data) return;
+  const pcs = [...new Set(data.programs.map(p => p.pc))];
+  const allOpen = pcs.every(pc => openPcs.has(pc));
+  pcs.forEach(pc => allOpen ? openPcs.delete(pc) : openPcs.add(pc));
+  ev.target.textContent = allOpen ? '모두 펼치기' : '모두 접기';
+  renderPrograms();
+});
+document.getElementById('refresh').addEventListener('click', load);
+document.getElementById('todoForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const input = document.getElementById('todoText');
+  const text = input.value.trim(); if (!text) return;
+  try { await call('addTodoFromDash', text, document.getElementById('todoPri').value); input.value = ''; toast('추가했어요'); load(); }
+  catch (e) { toast('추가 실패: ' + (e && e.message || e)); }
+});
+document.getElementById('progForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const input = document.getElementById('progText');
+  const text = input.value.trim(); if (!text) return;
+  try { await call('addProgressFromDash', text); input.value = ''; toast('기록했어요'); load(); }
+  catch (e) { toast('기록 실패: ' + (e && e.message || e)); }
+});
+
+load();
+setInterval(() => { if (!document.hidden) load(); }, REFRESH_MS);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+</script>
+</body>
+</html>
