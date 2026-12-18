@@ -137,7 +137,7 @@
       <thead><tr><th>PC</th><th>계정</th><th>캐릭터</th><th class="num">다이아</th><th class="num">오늘</th><th>비중</th><th>마지막 갱신</th></tr></thead>
       <tbody></tbody>
     </table></div>
-    <p class="muted" style="font-size:12px;margin:8px 0 0">계정 이름은 매크로가 보내거나(<code>status(..., account="계정")</code>), 구글시트 ‘계정’ 탭에 PC번호·조·창별로 적으면 됩니다. 비어 있으면 ‘계정 미입력’으로 묶여요.</p>
+    <p class="muted" style="font-size:12px;margin:8px 0 0">계정은 PC 안에서 몇 번째 계정인지로 표시해요. 이름으로 보고 싶으면 구글시트 ‘계정’ 탭에 PC번호·조·창별로 적으면 이름으로 바뀌어요.</p>
   </section>
 
   <section class="card span7">
@@ -439,8 +439,7 @@ function renderAccounts() {
     dia: list.reduce((s, a) => s + a.diamonds, 0), delta: list.reduce((s, a) => s + a.todayDelta, 0),
     age: Math.min(...list.map(a => a.ageMin == null ? Infinity : a.ageMin)) }));
   if (accSort === 'dia') { pcs.sort((a, b) => b.dia - a.dia); pcs.forEach(p => p.list = [...p.list].sort((a, b) => b.diamonds - a.diamonds)); }
-  const named = accs.filter(a => a.account.charAt(0) !== '(').length;
-  document.getElementById('accCount').textContent = `PC ${pcs.length}대 · 계정 ${named}개` + (named < accs.length ? ' · 미입력 있음' : '');
+  document.getElementById('accCount').textContent = `PC ${pcs.length}대 · 계정 ${accs.length}개`;
   const max = Math.max(1, ...pcs.map(p => p.dia));
   const bar = (v, m) => el('div', { class: 'bar', title: total ? (v / total * 100).toFixed(1) + '%' : '' }, Object.assign(el('span'), { style: `width:${Math.max(0, Math.min(100, v / m * 100))}%` }));
   const rows = [];
@@ -459,7 +458,7 @@ function renderAccounts() {
       const amax = Math.max(1, ...p.list.map(a => a.diamonds));
       p.list.forEach(a => rows.push(el('tr', { class: 'inst-row' },
         el('td'),
-        el('td', { class: a.account.charAt(0) === '(' ? 'muted' : '', text: a.account }),
+        el('td', { text: a.account }),
         el('td', { class: 'muted', text: a.chars.join(', ') || '–' }),
         el('td', { class: 'num', text: a.known ? fmtNum(a.diamonds) : '–' }),
         el('td', { class: 'num ' + (a.todayDelta > 0 ? 'up' : a.todayDelta < 0 ? 'down' : 'muted'), text: signed(a.todayDelta) }),

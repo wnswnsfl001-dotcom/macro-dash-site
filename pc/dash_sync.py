@@ -38,7 +38,7 @@ import time
 import urllib.request
 from collections import deque
 
-HEARTBEAT_SEC = 600      # 바뀐 게 없어도 이 간격마다 상태를 보냄 (PC 50대 기준 10분)
+HEARTBEAT_SEC = 600      # 보고가 없어도 매크로가 살아 있으면 이 간격마다 '살아 있음'을 자동으로 보냄 (10분)
 BATCH_DELAY_SEC = 3      # 이 시간 동안 모인 것을 한 번에 보냄
 RETRY_SEC = 60           # 보내기 실패 후 다시 시도까지
 MAX_QUEUE = 500          # 못 보낸 것이 이보다 많으면 오래된 것부터 버림
@@ -136,10 +136,25 @@ def _send(items):
     return res
 
 
+def _heartbeat():
+    """상태 보고가 한동안 없어도, 매크로가 살아 있으면 10분마다 '살아 있음'을 보냄 (응답없음 방지)."""
+    now = time.time()
+    beats = []
+    with _lock:
+        for slot, (fields, sent_at) in list(_last_status.items()):
+            if now - sent_at >= HEARTBEAT_SEC:
+                _last_status[slot] = (fields, now)
+                beats.append(slot)
+    for group, inst in beats:
+        _push({"type": "status", **_who(inst, group)})
+
+
 def _run():
     global _inflight
     while True:
-        _wake.wait()
+        if not _wake.wait(timeout=60):
+            _heartbeat()
+            continue
         time.sleep(BATCH_DELAY_SEC)
         _wake.clear()
         while True:
