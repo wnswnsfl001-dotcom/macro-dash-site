@@ -22,6 +22,10 @@
     dash.error("1-1", group=1, stage="층 이동", message="6층 도착 실패", detail=traceback.format_exc())
     dash.progress("MAPLESS 6/6 성공")
     dash.todo("거래소에도 튕김 복구 넣기", priority="높음")
+    dash.item("1-1", "축복 주문서", 3, source="아침 점검")  # 아이템 획득 (dash_config "types"에 "item" 있을 때만 보냄)
+    dash.setup("1-1", "퀵슬롯", True, seconds=42)         # 세팅 결과 ("setup" 켜졌을 때만, 아니면 logs/dash_local.jsonl)
+
+인터넷이 끊기면 못 보낸 것은 logs/dash_spool.jsonl 에 모았다가 다시 연결되거나 다음에 켤 때 보냄.
 
 명령줄 (Claude 세션이나 사람이 기록할 때):
     python dash_sync.py 진행 "MAPLESS 판정 완료"
@@ -43,6 +47,10 @@ BATCH_DELAY_SEC = 3      # 이 시간 동안 모인 것을 한 번에 보냄
 RETRY_SEC = 60           # 보내기 실패 후 다시 시도까지
 MAX_QUEUE = 500          # 못 보낸 것이 이보다 많으면 오래된 것부터 버림
 TIMEOUT_SEC = 20
+MAX_REJECT = 5           # 서버가 같은 묶음을 이만큼 거절하면 그 묶음은 버림 (모르는 종류 등 → 뒤 것이 막히지 않게)
+CORE_TYPES = ("status", "error", "progress", "todo")   # 대시보드가 이미 받는 종류
+EXTRA_TYPES = ("item", "setup")   # 대시보드가 받기 시작하면 dash_config.json "types": ["item","setup"] 로 켬
+SPOOL_NAME = "dash_spool.jsonl"   # 끊겼을 때 못 보낸 것을 모아 두는 파일 (logs/ 안)
 
 _here = os.path.dirname(os.path.abspath(__file__))
 _lock = threading.Lock()
@@ -107,8 +115,87 @@ def enabled():
     return bool(c["url"] and c["key"])
 
 
+def _logs_dir():
+    try:
+        try:
+            from . import config as _c
+        except ImportError:
+            import config as _c
+        d = os.path.join(_c.ROOT, "logs")
+    except Exception:
+        d = os.path.join(os.path.dirname(os.path.abspath(sys.executable)) if getattr(sys, "frozen", False)
+                         else os.path.dirname(_here), "logs")
+    os.makedirs(d, exist_ok=True)
+    return d
+
+
+def _spool_path():
+    return os.path.join(_logs_dir(), SPOOL_NAME)
+
+
+_spool_loaded = False
+_spool_lock = threading.Lock()   # 여러 창 프로세스가 같은 파일을 쓰므로 짧게만 잡음
+
+
+def _save_spool(items):
+    """못 보낸 것을 파일 끝에 덧붙임 (프로그램이 꺼져도 다음에 보냄)."""
+    if not items:
+        return
+    try:
+        with _spool_lock, open(_spool_path(), "a", encoding="utf-8") as f:
+            for it in items:
+                f.write(json.dumps(it, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
+def _load_spool():
+    """시작할 때 한 번: 파일에 모아 둔 것을 큐 앞으로 가져오고 파일은 비움.
+    여러 프로세스가 동시에 열어도 한 곳만 가져가게 이름을 바꿔서 읽음."""
+    global _spool_loaded
+    if _spool_loaded:
+        return
+    _spool_loaded = True
+    p = _spool_path()
+    tmp = f"{p}.{os.getpid()}"
+    try:
+        os.replace(p, tmp)
+    except OSError:
+        return
+    items = []
+    try:
+        with open(tmp, encoding="utf-8") as f:
+            for line in f:
+                try:
+                    items.append(json.loads(line))
+                except ValueError:
+                    pass
+        os.remove(tmp)
+    except Exception:
+        return
+    items = items[-MAX_QUEUE:]
+    if items:
+        with _lock:
+            _queue.extendleft(reversed(items))
+            while len(_queue) > MAX_QUEUE:
+                _queue.pop()
+        _log(f"지난번에 못 보낸 {len(items)}건 다시 보냄")
+
+
+def _local_only(item):
+    """대시보드가 아직 안 받는 종류: logs/dash_local.jsonl 에만 남김."""
+    try:
+        with _spool_lock, open(os.path.join(_logs_dir(), "dash_local.jsonl"), "a", encoding="utf-8") as f:
+            f.write(json.dumps({**item, "at": time.strftime("%Y-%m-%d %H:%M:%S")}, ensure_ascii=False) + "\n")
+    except Exception:
+        pass
+
+
 def _push(item):
     if not enabled():
+        return
+    if item.get("type") in EXTRA_TYPES and item["type"] not in (_config().get("types") or ()):
+        _local_only(item)
         return
     with _lock:
         _queue.append(item)
@@ -132,8 +219,36 @@ def _send(items):
     with urllib.request.urlopen(req, timeout=TIMEOUT_SEC) as r:
         res = json.loads(r.read().decode("utf-8", "replace") or "{}")
     if not res.get("ok"):
-        raise RuntimeError(res.get("err", "unknown"))
+        raise _Rejected(res.get("err", "unknown"))
     return res
+
+
+def send_shot(img, inst, name, note="", group=None):
+    """스샷 제보 한 장을 대시보드로 (12-19, Z: 없는 PC 사진도 1번이 보게). JPEG 로 줄여 바로 보냄. 사진 ID 또는 None."""
+    try:
+        import base64
+        import cv2
+        h, w = img.shape[:2]
+        if w > 1280:
+            img = cv2.resize(img, (1280, int(h * 1280 / w)))
+        ok, buf = cv2.imencode(".jpg", img, [cv2.IMWRITE_JPEG_QUALITY, 85])
+        if not ok:
+            return None
+        c = _config()
+        item = {"type": "shot", "pc": c.get("pc"), "inst": inst, "name": name, "mime": "image/jpeg",
+                "data": base64.b64encode(buf.tobytes()).decode("ascii"), "note": note}
+        if group:
+            item["group"] = group
+        res = _send([item])
+        r = (res.get("results") or [""])[0]
+        return str(r).split(" ", 1)[1] if str(r).startswith("ok ") else None
+    except Exception as e:
+        _log(f"스샷 보내기 실패: {str(e)[:80]}")
+        return None
+
+
+class _Rejected(RuntimeError):
+    """서버가 받았지만 거절함 (네트워크 문제가 아님)."""
 
 
 def _heartbeat():
@@ -150,7 +265,9 @@ def _heartbeat():
 
 
 def _run():
-    global _inflight
+    global _inflight, _spool_loaded
+    _load_spool()
+    rejects = 0
     while True:
         if not _wake.wait(timeout=60):
             _heartbeat()
@@ -165,14 +282,35 @@ def _run():
                 break
             try:
                 _send(batch)
-            except Exception as e:  # 네트워크·구글 오류: 되돌려 놓고 나중에 다시
+                rejects = 0
+            except _Rejected as e:  # 서버가 거절: 몇 번만 다시, 계속이면 버림 (뒤 것이 막히지 않게)
                 if str(e) == "bad key":
                     _log("대시보드 키가 맞지 않아 보내지 않음 (dash_config.json의 key 확인)")
                     break
+                rejects += 1
+                if rejects >= MAX_REJECT:
+                    # 새 종류가 섞여 있으면 그것만 버리고 기본 종류는 다시 보냄. 기본만인데도 거절이면 다 버림.
+                    drop = [it for it in batch if it.get("type") not in CORE_TYPES] or batch
+                    keep = [it for it in batch if it not in drop]
+                    for it in drop:
+                        _local_only({**it, "rejected": str(e)[:100]})
+                    with _lock:
+                        _queue.extendleft(reversed(keep))
+                    _log(f"대시보드가 {len(drop)}건을 계속 거절해 버림 (logs/dash_local.jsonl): {e}")
+                    rejects = 0
+                else:
+                    with _lock:
+                        _queue.extendleft(reversed(batch))
+                    time.sleep(RETRY_SEC)
+            except Exception as e:  # 네트워크 끊김: 파일에 모아 두고 나중에 다시 (꺼져도 안 잃음)
                 with _lock:
-                    _queue.extendleft(reversed(batch))
-                _log(f"대시보드 보내기 실패, {RETRY_SEC}초 뒤 재시도: {e}")
+                    rest = batch + list(_queue)
+                    _queue.clear()
+                _save_spool(rest)
+                _log(f"대시보드 보내기 실패, {len(rest)}건 파일에 보관, {RETRY_SEC}초 뒤 재시도: {e}")
                 time.sleep(RETRY_SEC)
+                _spool_loaded = False
+                _load_spool()
             finally:
                 with _lock:
                     _inflight = 0
@@ -197,7 +335,21 @@ def flush(timeout=15):
     return False
 
 
-atexit.register(lambda: enabled() and _queue and flush(8))
+def _at_exit():
+    """끝날 때: 잠깐 보내 보고, 못 보낸 것은 파일에 남김 (다음 실행 때 보냄)."""
+    try:
+        if not enabled() or not _queue:
+            return
+        if not flush(8):
+            with _lock:
+                rest = list(_queue)
+                _queue.clear()
+            _save_spool(rest)
+    except Exception:
+        pass
+
+
+atexit.register(_at_exit)
 
 
 # ───────────── 매크로에서 부르는 함수 ─────────────
@@ -249,6 +401,18 @@ def progress(text, author=None):
 
 def todo(text, priority="보통"):
     _push({"type": "todo", "text": str(text)[:300], "priority": priority})
+
+
+def item(inst, name, count=1, source="", group=None):
+    """아이템 획득 (아침 점검·퀘스트 보상 등). 대시보드가 받기 전엔 logs/dash_local.jsonl 에만 남음."""
+    _push({"type": "item", **_who(inst, group), "name": str(name)[:60], "count": count,
+           "source": str(source)[:40]})
+
+
+def setup(inst, task, ok, seconds=None, note="", group=None):
+    """세팅 한 단계 결과 (예: 퀵슬롯 성공 42초). 대시보드가 받기 전엔 로컬에만."""
+    _push({"type": "setup", **_who(inst, group), "task": str(task)[:40], "ok": bool(ok),
+           "seconds": None if seconds is None else round(float(seconds)), "note": str(note)[:200]})
 
 
 # ───────────── 명령줄 ─────────────
