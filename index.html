@@ -160,6 +160,27 @@
   </section>
 
   <section class="card span7">
+    <h2>단계별 세팅 결과 <span class="count" id="setupCount"></span>
+      <span class="toolbar">
+        <select class="filter" id="setupFilter"><option value="">전체 프로그램</option></select>
+        <span class="seg" id="setupSeg"><button type="button" data-f="all" class="on">전체</button><button type="button" data-f="fail">실패만</button></span>
+      </span>
+    </h2>
+    <div class="scroll"><table id="setupTable">
+      <thead><tr><th>시각</th><th>프로그램</th><th>작업</th><th>결과</th><th class="num">걸린 시간</th><th>메모</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="card span5">
+    <h2>오늘 얻은 아이템 <span class="count" id="itemCount"></span></h2>
+    <div class="scroll"><table id="itemTable">
+      <thead><tr><th>아이템</th><th class="num">수량</th><th class="num">창</th><th>출처</th><th>마지막</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section class="card span7">
     <h2>실패 로그 <span class="count" id="errCount"></span>
       <select class="filter" id="errFilter"><option value="">전체 프로그램</option></select>
     </h2>
@@ -167,6 +188,15 @@
       <thead><tr><th>시각</th><th>프로그램</th><th>단계</th><th>내용</th></tr></thead>
       <tbody></tbody>
     </table></div>
+  </section>
+
+  <section class="card span12">
+    <h2>스크린샷 <span class="count" id="shotCount"></span></h2>
+    <div class="scroll"><table id="shotTable">
+      <thead><tr><th>시각</th><th>프로그램</th><th>이름</th><th>메모</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div id="shotView" style="margin-top:8px"></div>
   </section>
 
   <section class="card span5">
@@ -199,6 +229,7 @@ const openPcs = new Set();
 const openAccPcs = new Set();
 let accSort = 'pc';
 let progFilter = 'all';
+let setupFilter = 'all';
 
 /* 화면에 넣는 값은 모두 textContent로 (HTML로 해석하지 않음) */
 function el(tag, attrs, ...kids) {
@@ -236,6 +267,7 @@ function call(fn, ...args) {
       google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[fn](VIEW_KEY, ...args);
     });
   }
+  if (fn === 'getShot') return fetchJson(API_URL + '?api=shot&k=' + encodeURIComponent(VIEW_KEY) + '&id=' + encodeURIComponent(args[0]));
   if (fn === 'getData') return fetchJson(API_URL + '?api=data&k=' + encodeURIComponent(VIEW_KEY)).then(j => j.data);
   return fetchJson(API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
     body: JSON.stringify({ view: VIEW_KEY, action: fn, args }) }).then(j => j.result);
@@ -373,6 +405,36 @@ function render() {
   filter.value = ids.includes(keep) ? keep : '';
   renderErrors();
 
+  // 세팅 결과
+  const sf = document.getElementById('setupFilter');
+  const sKeep = sf.value;
+  const sIds = [...new Set((d.setups || []).map(x => x.id))].sort();
+  sf.replaceChildren(el('option', { value: '', text: '전체 프로그램' }), ...sIds.map(id => el('option', { value: id, text: id })));
+  sf.value = sIds.includes(sKeep) ? sKeep : '';
+  renderSetups();
+
+  // 오늘 얻은 아이템
+  const items = d.items || [];
+  document.getElementById('itemCount').textContent = `${items.length}종`;
+  document.querySelector('#itemTable tbody').replaceChildren(...(items.length ? items.map(x => el('tr', null,
+    el('td', { text: x.name }),
+    el('td', { class: 'num', text: fmtNum(x.qty) }),
+    el('td', { class: 'num', text: fmtNum(x.windows) }),
+    el('td', { class: 'muted', text: x.sources || '–' }),
+    el('td', { class: 'muted', text: x.last.slice(11) }),
+  )) : [el('tr', null, el('td', { colspan: 5, class: 'empty', text: '오늘 기록된 아이템이 없어요.' }))]));
+
+  // 스크린샷
+  const shots = d.shots || [];
+  document.getElementById('shotCount').textContent = `최근 ${shots.length}장`;
+  document.querySelector('#shotTable tbody').replaceChildren(...(shots.length ? shots.map(x => el('tr', null,
+    el('td', { class: 'muted', text: x.ts.slice(5, 16).replace('T', ' ') }),
+    el('td', { text: x.win }),
+    el('td', { text: x.name }),
+    el('td', { class: 'muted', text: x.note || '' }),
+    el('td', null, el('button', { type: 'button', text: '보기', onclick: () => showShot(x) })),
+  )) : [el('tr', null, el('td', { colspan: 5, class: 'empty', text: '스크린샷이 없어요.' }))]));
+
   // 진행 상황
   document.getElementById('progList').replaceChildren(...(d.progress.length ? d.progress.map(p => el('li', null,
     el('span', { class: 'ts', text: p.ts.slice(5) }),
@@ -475,6 +537,40 @@ function renderAccounts() {
     [el('tr', null, el('td', { colspan: 7, class: 'empty', text: '아직 다이아 보고가 없어요.' }))]));
 }
 
+function fmtSec(s) {
+  if (s == null || isNaN(s)) return '–';
+  return s >= 60 ? `${Math.floor(s / 60)}분 ${s % 60}초` : `${s}초`;
+}
+
+function renderSetups() {
+  const f = document.getElementById('setupFilter').value;
+  const all = data.setups || [];
+  const list = all.filter(x => (!f || x.id === f) && (setupFilter !== 'fail' || !x.ok));
+  const fails = all.filter(x => !x.ok && x.ts.indexOf(data.today) === 0).length;
+  document.getElementById('setupCount').textContent = `${list.length}건` + (fails ? ` · 오늘 실패 ${fails}` : '');
+  document.querySelector('#setupTable tbody').replaceChildren(...(list.length ? list.slice(0, 200).map(x => el('tr', null,
+    el('td', { class: 'muted', text: x.ts.slice(5) }),
+    el('td', { text: x.id }),
+    el('td', { text: x.task }),
+    el('td', null, el('span', { class: 'badge ' + (x.ok ? 'b-ok' : 'b-bad'), text: x.ok ? '성공' : '실패' })),
+    el('td', { class: 'num', text: fmtSec(x.seconds) }),
+    el('td', { class: 'muted', text: x.note || '' }),
+  )) : [el('tr', null, el('td', { colspan: 6, class: 'empty', text: '세팅 결과가 없어요.' }))]));
+}
+
+async function showShot(x) {
+  const box = document.getElementById('shotView');
+  box.replaceChildren(el('span', { class: 'muted', text: '불러오는 중…' }));
+  try {
+    const r = await call('getShot', x.id);
+    if (!r || !r.ok) throw new Error(r && r.err || '실패');
+    const img = el('img', { src: `data:${r.mime};base64,${r.data}`, alt: x.name });
+    img.style.maxWidth = '100%'; img.style.border = '1px solid var(--line, #ddd)'; img.style.borderRadius = '6px';
+    const a = el('a', { href: img.src, download: `${x.win.replace(/\//g, '_')}_${x.name}.${r.mime.split('/')[1]}`, text: '내려받기' });
+    box.replaceChildren(el('div', { class: 'muted', text: `${x.win} · ${x.name} ` }, a), img);
+  } catch (e) { box.replaceChildren(el('span', { class: 'down', text: '불러오기 실패: ' + (e && e.message || e) })); }
+}
+
 function renderErrors() {
   const f = document.getElementById('errFilter').value;
   const list = data.errors.filter(e => !f || e.id === f);
@@ -502,6 +598,12 @@ async function update(fn, row, value, onOk) {
 }
 
 document.getElementById('errFilter').addEventListener('change', renderErrors);
+document.getElementById('setupFilter').addEventListener('change', () => data && renderSetups());
+document.querySelectorAll('#setupSeg button').forEach(b => b.addEventListener('click', () => {
+  setupFilter = b.dataset.f;
+  document.querySelectorAll('#setupSeg button').forEach(x => x.classList.toggle('on', x === b));
+  if (data) renderSetups();
+}));
 document.querySelectorAll('#accSort button').forEach(b => b.addEventListener('click', () => {
   accSort = b.dataset.s;
   document.querySelectorAll('#accSort button').forEach(x => x.classList.toggle('on', x === b));
@@ -516,9 +618,9 @@ document.getElementById('accExpand').addEventListener('click', ev => {
   renderAccounts();
 });
 document.getElementById('search').addEventListener('input', () => data && renderPrograms());
-document.querySelectorAll('.seg:not(#accSort) button').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('.seg:not(#accSort):not(#setupSeg) button').forEach(b => b.addEventListener('click', () => {
   progFilter = b.dataset.f;
-  document.querySelectorAll('.seg:not(#accSort) button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('.seg:not(#accSort):not(#setupSeg) button').forEach(x => x.classList.toggle('on', x === b));
   if (data) renderPrograms();
 }));
 document.getElementById('expandAll').addEventListener('click', ev => {
