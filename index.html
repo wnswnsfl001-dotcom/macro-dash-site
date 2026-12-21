@@ -187,6 +187,8 @@
   #tabMoney .kpis { margin-top: 8px; }
   body.simple .detail-only { display: none !important; }
   .addrow[hidden] { display: none; }
+  .verrow { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; flex-wrap: wrap; }
+  .chip.ok { background: #dcfce7; color: #166534; }
   #humanCard { border-color: #a78bfa; }
   #humanCard[hidden] { display: none; }
   .human { padding: 6px 0; border-top: 1px solid var(--line); }
@@ -269,6 +271,11 @@
 
 <main id="tabStatus">
   <section class="kpis" id="kpis"></section>
+
+  <section class="card span12" id="verCard">
+    <h2>프로그램 버전 <span class="count" id="verCount"></span></h2>
+    <div id="verList"></div>
+  </section>
 
   <section class="card span12" id="humanCard" hidden>
     <h2>내가 직접 해야 할 일 <span class="count" id="humanCount"></span></h2>
@@ -562,6 +569,7 @@ function render() {
        el('div', { class: 'note', text: adenaKnown ? `${progs.filter(p => p.x && p.x.adena != null).length}개 창 합계` : '캐릭터 수치가 오면 보여요' })),
   );
 
+  renderVersions();
   renderHuman();
   renderAttention();
   renderPrograms();
@@ -698,6 +706,32 @@ function humanTasks(c) {
   (Array.isArray(c.todo_human) ? c.todo_human : []).forEach(t => t && out.push(String(t)));
   (Array.isArray(c.alerts) ? c.alerts : []).forEach(a => isHuman(a) && out.push(String(a.text)));
   return [...new Set(out)];
+}
+// PC별 지금 버전 = 가장 최근에 보고한 창의 버전. 10분 넘게 아무 창도 보고 안 하면 '응답 없음'
+const VER_SILENT_MIN = 10;
+function pcVersions() {
+  const by = new Map();
+  data.programs.forEach(p => {
+    const cur = by.get(p.pc);
+    if (!cur || (p.ageMin != null && (cur.age == null || p.ageMin < cur.age))) by.set(p.pc, { pc: p.pc, no: p.pcNo, ver: p.version, age: p.ageMin });
+  });
+  return [...by.values()].sort((a, b) => a.no - b.no);
+}
+function renderVersions() {
+  const list = pcVersions();
+  const silent = list.filter(x => x.age == null || x.age > VER_SILENT_MIN);
+  const live = list.filter(x => !silent.includes(x));
+  const vers = new Map();
+  live.forEach(x => { if (!vers.has(x.ver)) vers.set(x.ver, []); vers.get(x.ver).push(x); });
+  const order = [...vers.keys()].sort().reverse();
+  const newest = order[0];
+  document.getElementById('verCount').textContent = `PC ${list.length}대 · 최신 ${newest || '–'} ${vers.get(newest) ? vers.get(newest).length : 0}대` + (silent.length ? ` · 응답 없음 ${silent.length}대` : '');
+  const row = (label, cls, xs) => el('div', { class: 'verrow' }, el('span', { class: 'chip ' + cls, text: `${label} ${xs.length}대` }),
+    el('span', { class: 'hlist' }, ...xs.map(x => el('button', { type: 'button', class: 'tag', title: x.age == null ? '' : `마지막 보고 ${ageText(x.age)}`, text: x.pc, onclick: () => jumpTo(x.pc) }))));
+  document.getElementById('verList').replaceChildren(
+    ...order.map((v, i) => i === 0 ? el('div', { class: 'verrow' }, el('span', { class: 'chip ok', text: `${v} ${vers.get(v).length}대 (최신)` }),
+      el('span', { class: 'muted small', text: vers.get(v).length > 12 ? '' : ' ' + vers.get(v).map(x => x.pc).join(', ') })) : row(v, 'warn', vers.get(v))),
+    ...(silent.length ? [row(`응답 없음 (${VER_SILENT_MIN}분+)`, 'bad', silent)] : []));
 }
 function renderHuman() {
   const byTask = new Map();
