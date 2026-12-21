@@ -247,6 +247,13 @@
     <div class="dbars" id="moneyBars"></div>
     <div class="muted small">날짜별 얻은 템 가치(다이아 환산). 무접속으로 쉬는 동안 얻은 것은 다시 켜져서 가방을 읽은 날로 들어가요.</div>
   </section>
+  <section class="card span12">
+    <h2>묶어 보기 <span class="count" id="groupCount"></span>
+      <span class="toolbar"><span class="seg" id="groupSeg"><button type="button" data-g="server" class="on">서버별</button><button type="button" data-g="class">직업별</button></span></span>
+    </h2>
+    <div class="scroll"><table id="groupTable"><thead></thead><tbody></tbody></table></div>
+    <div class="muted small">서버·직업은 매크로가 캐릭터 수치와 같이 보내요. 다이아는 계정 단위라 서버별에만 나와요. 기간은 위에서 고른 것과 같아요.</div>
+  </section>
   <section class="card span5">
     <h2>많이 나온 템</h2>
     <div class="scroll"><table id="topItems">
@@ -676,6 +683,9 @@ function chips(alerts) {
 // 사람 쪽에서 부르는 이름: 계정(창) → 캐릭터(본캐·부캐)
 function accName(p) { return p.account || `${p.accountNo}번 계정`; }
 function charLabel(c) { return c.role ? `${c.role} · ${c.name}` : c.name; }
+const clsOf = c => c && (c.class || c.cls) || '';
+// 계정의 서버: 지금 캐릭 → 아무 캐릭 순 (계정 하나는 한 서버)
+function serverOf(p) { const cs = p.chars || []; const a = cs.find(c => c.active && c.server) || cs.find(c => c.server); return a ? a.server : ''; }
 const sevRank = s => s === 'bad' ? 0 : s === 'warn' ? 1 : s === 'ok' ? 2 : 3;
 
 // 'PC → 손볼 창들'로 묶어서 한 줄씩
@@ -776,6 +786,7 @@ function charCard(p, c) {
     el('div', { class: 'top' },
       el('span', { class: 'wname', text: charLabel(c) }),
       c.level != null ? el('span', { class: 'muted', text: `Lv${c.level}` }) : null,
+      clsOf(c) ? el('span', { class: 'tag', text: clsOf(c) }) : null,
       live ? statusBadge(p) : el('span', { class: 'badge b-idle', text: c.active ? (p.off ? '꺼짐' : '무접속') : '쉬는 중' })),
     el('div', { class: 'doing', text: (live ? doingText(p) : `마지막으로 읽은 값 · ${c.at ? c.at.slice(5) : '–'} (${ageText(c.ageMin)})`) || '–' }),
     stats.length ? el('div', { class: 'stats' }, ...stats) : null,
@@ -818,8 +829,9 @@ function accRow(p) {
   const v = sumVal(todayLoot);
   const row = el('div', { class: 'accrow ' + p.sev + (open ? ' open' : ''), onclick: () => { open ? openAccs.delete(key) : openAccs.add(key); renderPrograms(); } },
     el('span', { class: 'sev ' + p.sev }),
-    el('span', { class: 'aname' }, accName(p), el('small', { text: ' ' + (p.group ? p.group + '조 ' : '') + p.inst })),
-    el('span', { class: 'achar' }, x.role || p.character ? el('b', { text: x.role || p.character }) : null, x.level != null ? ` Lv${x.level}` : '',
+    el('span', { class: 'aname' }, accName(p), el('small', { text: ' ' + (p.group ? p.group + '조 ' : '') + p.inst }),
+      serverOf(p) ? el('div', { class: 'avg', text: serverOf(p) }) : null),
+    el('span', { class: 'achar' }, x.role || p.character ? el('b', { text: x.role || p.character }) : null, x.level != null ? ` Lv${x.level}` : '', clsOf(x) ? ` · ${clsOf(x)}` : '',
       el('div', { class: 'doing', text: doingText(p) || (p.off ? '꺼 둠' : p.quiet ? p.status : '–') })),
     el('span', { class: 'ahp detail-only' }, hp ? meter('hp', hp[0], hp[1], `${Math.round(hp[0] / hp[1] * 100)}%`) : null,
       x.potion != null ? el('span', { class: x.potion === 0 ? 'down' : 'muted', text: `물약 ${fmtNum(x.potion)}` }) : null),
@@ -956,6 +968,41 @@ function renderCommands() {
   )) : [el('tr', null, el('td', { colspan: 6, class: 'empty', text: '보낸 명령이 없어요.' }))]));
 }
 
+let groupBy = 'server';
+function renderGroups(days, gain, earn, dia) {
+  const set = new Set(days);
+  const G = new Map();
+  const g = k => G.get(k) || (G.set(k, { k, chars: 0, lv: [], ac: [], dia: 0, diaNow: 0, avg: 0, v: 0, rare: 0, ad: 0, accs: new Set() }), G.get(k));
+  const charKey = {};   // id|캐릭 → 묶음 이름
+  data.programs.forEach(p => {
+    const sv = serverOf(p) || '모름 (수치 안 온 계정)';
+    (p.chars && p.chars.length ? p.chars : []).forEach(c => {
+      const key = groupBy === 'server' ? sv : (clsOf(c) || '모름 (수치 안 온 캐릭)');
+      const G1 = g(key); G1.chars++; if (c.level != null) G1.lv.push(c.level); if (c.ac != null) G1.ac.push(c.ac);
+      charKey[p.id + '|' + c.name] = key;
+      if (groupBy === 'server' && !G1.accs.has(p.id)) { G1.accs.add(p.id); G1.diaNow += p.diamonds || 0; G1.avg += data.avgDia[p.id] || 0; }
+    });
+  });
+  const keyOf = (id, cname) => charKey[id + '|' + cname] || (groupBy === 'server' ? (serverOf(data.programs.find(p => p.id === id) || {}) || '모름 (수치 안 온 계정)') : '모름 (수치 안 온 캐릭)');
+  gain.forEach(r => { const G1 = g(keyOf(r[1], r[2])); G1.v += r[7]; if (/희귀|영웅|전설|신화/.test(r[4])) G1.rare += r[6]; });
+  earn.forEach(r => { g(keyOf(r[1], r[2])).ad += r[3]; });
+  if (groupBy === 'server') dia.forEach(r => { const p = data.programs.find(q => q.id === r[1]); g(p ? serverOf(p) || '모름 (수치 안 온 계정)' : '모름 (수치 안 온 계정)').dia += r[2]; });
+  const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
+  const rows = [...G.values()].sort((a, b) => b.v - a.v || b.chars - a.chars);
+  document.getElementById('groupCount').textContent = `${rows.length}개`;
+  const isS = groupBy === 'server';
+  document.querySelector('#groupTable thead').replaceChildren(el('tr', null, ...[isS ? '서버' : '직업', '캐릭터', '평균 Lv', '평균 AC',
+    ...(isS ? ['다이아 지금', '다이아 증감', '하루 평균'] : []), '템 가치', '캐릭당 템', '희귀+', '아데나 증감'].map((t, i) => el('th', { class: i ? 'num' : '', text: t }))));
+  document.querySelector('#groupTable tbody').replaceChildren(...(rows.length ? rows.map(r => el('tr', null,
+    el('td', { text: r.k }), el('td', { class: 'num', text: fmtNum(r.chars) }),
+    el('td', { class: 'num', text: mean(r.lv) == null ? '–' : mean(r.lv).toFixed(1) }),
+    el('td', { class: 'num', text: mean(r.ac) == null ? '–' : Math.round(mean(r.ac)) }),
+    ...(isS ? [el('td', { class: 'num', text: fmtNum(r.diaNow) }), el('td', { class: 'num', text: signed(r.dia) }), el('td', { class: 'num', text: signed(Math.round(r.avg)) })] : []),
+    el('td', { class: 'num', text: '💎' + fmtNum(r.v) }), el('td', { class: 'num', text: r.chars ? '💎' + fmtNum(Math.round(r.v / r.chars)) : '–' }),
+    el('td', { class: 'num', text: fmtNum(r.rare) }), el('td', { class: 'num', text: (r.ad > 0 ? '+' : '') + shortNum(r.ad) }))) :
+    [el('tr', null, el('td', { colspan: 11, class: 'empty', text: '캐릭터 수치가 오면 보여요.' }))]));
+}
+
 /* ───────── 수익 탭: 전체 → PC → 캐릭터 → 템, 날짜별 ───────── */
 let moneyRange = 'today';
 const openMoney = new Set();
@@ -1001,6 +1048,7 @@ function renderMoney() {
     return b;
   }));
 
+  renderGroups(days, gain, earn, dia);
   // 많이 나온 템
   const byItem = new Map();
   gain.forEach(r => { const a = byItem.get(r[3]) || { name: r[3], grade: r[4], qty: 0, v: 0, pcs: new Set() }; a.qty += r[6]; a.v += r[7]; a.pcs.add(r[1].split('/')[0]); byItem.set(r[3], a); });
@@ -1210,6 +1258,10 @@ document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click
   history.replaceState(null, '', location.href.replace(/([#&])tab=[^&]*/, '').replace(/#$/, '') + (location.hash ? '&' : '#') + 'tab=' + b.dataset.t);
 }));
 if (/[#&]tab=money/.test(location.hash)) document.querySelector('#tabs button[data-t=money]').click();
+document.querySelectorAll('#groupSeg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#groupSeg button').forEach(x => x.classList.toggle('on', x === b));
+  groupBy = b.dataset.g; if (data) renderMoney();
+}));
 document.querySelectorAll('#moneySeg button').forEach(b => b.addEventListener('click', () => {
   document.querySelectorAll('#moneySeg button').forEach(x => x.classList.toggle('on', x === b));
   moneyRange = b.dataset.r; if (data) renderMoney();
