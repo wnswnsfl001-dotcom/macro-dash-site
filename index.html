@@ -45,6 +45,7 @@
   tr:last-child td { border-bottom: none; }
   .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .scroll table { min-width: 620px; }
+  .scroll table#topItems { min-width: 0; }
   th, td { word-break: keep-all; }
   .no { font-weight: 600; }
   .muted { color: var(--sub); }
@@ -94,6 +95,122 @@
   tr.acc-total td { font-weight: 600; border-top: 2px solid var(--line); }
   .spark { display: block; width: 100%; height: 44px; margin-top: 6px; }
   .empty { color: var(--sub); padding: 8px 0; }
+  /* 한눈에 보기 */
+  .sev { width: 10px; height: 10px; border-radius: 50%; display: inline-block; flex: none; margin-top: 5px; }
+  .sev.bad { background: var(--bad); } .sev.warn { background: var(--warn); } .sev.ok { background: var(--ok); } .sev.off { background: var(--line); }
+  .att { list-style: none; margin: 0; padding: 0; }
+  .att li { display: flex; gap: 10px; align-items: flex-start; padding: 8px 0; border-bottom: 1px solid var(--line); }
+  .att li:last-child { border-bottom: none; }
+  .att .who { font-weight: 600; white-space: nowrap; min-width: 92px; }
+  .att .what { flex: 1; min-width: 0; }
+  .att .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .att .doing { font-size: 12px; color: var(--sub); margin-top: 2px; }
+  .att .when { font-size: 12px; color: var(--sub); white-space: nowrap; }
+  .chip { display: inline-block; padding: 1px 8px; border-radius: 6px; font-size: 12px; white-space: nowrap; }
+  .chip.bad { background: var(--bad-bg); color: var(--bad); } .chip.warn { background: var(--warn-bg); color: var(--warn); }
+  .allgood { display: flex; align-items: center; gap: 8px; color: var(--ok); font-weight: 600; padding: 6px 0; }
+  .kpi.alert .value { color: var(--bad); }
+  .kpi.calm .value { color: var(--ok); }
+
+  .pcblock { border-top: 1px solid var(--line); }
+  .pcblock:first-child { border-top: none; }
+  .pchead { display: flex; align-items: center; gap: 10px; padding: 9px 2px; cursor: pointer; flex-wrap: wrap; }
+  .pchead:hover { background: var(--bg); }
+  .pchead .name { font-weight: 600; min-width: 70px; }
+  .pchead .name::before { content: '▸ '; color: var(--sub); }
+  .pcblock.open .pchead .name::before { content: '▾ '; }
+  .pchead .meta { color: var(--sub); font-size: 13px; }
+  .pchead .right { margin-left: auto; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .wins { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; padding: 0 0 12px; }
+  .win { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; background: var(--card); font-size: 13px; }
+  .win.bad { border-color: var(--bad); box-shadow: inset 3px 0 0 var(--bad); }
+  .win.warn { border-color: var(--warn); box-shadow: inset 3px 0 0 var(--warn); }
+  .win.off { opacity: .55; }
+  .win .top { display: flex; align-items: center; gap: 6px; }
+  .win .wname { font-weight: 600; }
+  .win .top .badge { margin-left: auto; }
+  .win .doing { color: var(--sub); font-size: 12px; margin: 2px 0 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .win .stats { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; align-items: center; font-variant-numeric: tabular-nums; }
+  .win .stats .k { color: var(--sub); font-size: 12px; }
+  .win .row2 { display: flex; flex-wrap: wrap; gap: 4px 10px; margin-top: 4px; font-variant-numeric: tabular-nums; }
+  .win .row2 span { white-space: nowrap; }
+  .win .chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+  .meter { position: relative; height: 14px; background: var(--line); border-radius: 4px; overflow: hidden; font-size: 11px; line-height: 14px; }
+  .meter i { position: absolute; left: 0; top: 0; bottom: 0; }
+  .meter.hp i { background: #ef4444aa; } .meter.mp i { background: #3b82f6aa; } .meter.ex i { background: #a855f7aa; }
+  .meter b { position: relative; font-weight: 500; padding-left: 5px; }
+  .offline-line { font-size: 12px; color: var(--sub); padding: 0 0 10px 18px; }
+  details.more { grid-column: span 12; }
+  details.more > summary { cursor: pointer; font-weight: 600; padding: 8px 2px; color: var(--sub); list-style: none; }
+  details.more > summary::before { content: '▸ '; }
+  details.more[open] > summary::before { content: '▾ '; }
+  details.more > .grid { display: grid; gap: 16px; grid-template-columns: repeat(12, 1fr); }
+  .tabs { margin-left: 12px; }
+  .tabs button { font-weight: 600; }
+  main[hidden] { display: none; }
+  .small { font-size: 12px; }
+  button.link { background: none; border: none; padding: 0; font: inherit; font-weight: 600; cursor: pointer; color: var(--text); text-align: left; }
+  button.mini { padding: 0 6px; font-size: 12px; }
+  .attwin { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 1px 0; }
+  .attwin .acc { font-size: 12px; color: var(--sub); min-width: 86px; }
+  .accs { padding: 0 0 8px 14px; }
+  .accrow { display: grid; grid-template-columns: 12px 96px minmax(140px, 1.4fr) 120px 120px 120px minmax(120px, 1.2fr) 48px; gap: 8px; align-items: center;
+            padding: 6px 4px; border-top: 1px dashed var(--line); cursor: pointer; font-size: 13px; font-variant-numeric: tabular-nums; }
+  .accrow:hover { background: var(--bg); }
+  .accrow .sev { margin-top: 0; }
+  .accrow .aname { font-weight: 600; white-space: nowrap; }
+  .accrow .aname small { font-weight: 400; color: var(--sub); }
+  .accrow .achar .doing { font-size: 12px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .accrow .ahp { display: grid; gap: 2px; font-size: 12px; }
+  .accrow .anum { white-space: nowrap; }
+  .accrow .anum .muted { font-size: 12px; }
+  .accrow .aloot { font-size: 12px; color: var(--sub); }
+  .accrow .achips .chips { display: flex; flex-wrap: wrap; gap: 3px; }
+  .accrow .when { font-size: 12px; color: var(--sub); text-align: right; }
+  .accrow.off, .accrow.ok { }
+  .charcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; padding: 4px 0 10px 20px; }
+  .win.rest { opacity: .7; border-style: dashed; }
+  .loot { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; align-items: center; font-size: 12px; }
+  .loot .k { color: var(--sub); }
+  .item { display: inline-block; padding: 1px 6px; border-radius: 5px; background: var(--bg); border: 1px solid var(--line); font-size: 12px; white-space: nowrap; }
+  .item.g-adv { color: #15803d; } .item.g-rare { color: #2563eb; border-color: #93c5fd; } .item.g-hero { color: #b91c1c; border-color: #fca5a5; } .item.g-leg { color: #b45309; border-color: #fcd34d; }
+  .item.sold { background: #ecfdf5; border-color: #6ee7b7; color: #047857; }
+  .pchead .right { display: flex; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+  .dbars { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 6px; height: 140px; align-items: end; margin: 14px 0 6px; }
+  .dbar { min-width: 0; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 11px; color: var(--sub); }
+  .dbar i { display: block; width: 70%; background: #cbd5e1; border-radius: 4px 4px 0 0; min-height: 2px; }
+  .dbar.sel i { background: #3b82f6; }
+  .dbar .v { font-variant-numeric: tabular-nums; }
+  .moneychar { border-top: 1px dashed var(--line); padding: 6px 4px; font-size: 13px; }
+  .mhead { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .mhead .right { margin-left: auto; }
+  #tabMoney .kpis { margin-top: 8px; }
+  body.simple .detail-only { display: none !important; }
+  .xline { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; align-items: center; font-size: 12px; }
+  .xline .k { color: var(--sub); margin-right: 2px; }
+  .tag { display: inline-block; padding: 0 6px; border-radius: 5px; background: var(--bg); border: 1px solid var(--line); font-size: 12px; white-space: nowrap; }
+  .tag.left { border-color: #93c5fd; color: #1d4ed8; } .tag.done { color: var(--sub); }
+  .tag.en0 { border-color: #fcd34d; background: #fffbeb; color: #b45309; } .tag.empty { border-style: dashed; color: var(--bad); }
+  .avg { font-size: 12px; color: var(--sub); }
+  @media (max-width: 600px) {
+    .accrow { grid-template-columns: 12px 1fr auto; }
+    .accrow .ahp, .accrow .aloot { display: none; }
+    .accrow .achar { grid-column: 2 / 4; grid-row: 2; }
+    .accrow .anum { grid-column: 2; } .accrow .achips { grid-column: 2 / 4; }
+    .accrow .when { grid-column: 3; grid-row: 1; }
+    .charcards { padding-left: 0; grid-template-columns: 1fr; }
+    .dbars { height: 110px; gap: 2px; } .dbar .v { display: none; } .dbar .d { font-size: 9px; }
+    .tabs { margin-left: 0; }
+    main { padding: 8px 10px 24px; gap: 10px; }
+    header { padding: 12px 12px 2px; }
+    .card { padding: 12px; }
+    .kpis { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .kpi .value { font-size: 20px; }
+    .wins { grid-template-columns: 1fr; }
+    .att .who { min-width: 76px; }
+    .toolbar { margin-left: 0; width: 100%; flex-wrap: wrap; }
+    .card h2 { flex-wrap: wrap; }
+  }
   #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
            padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: .92; }
@@ -103,29 +220,93 @@
 <header>
   <h1>리니지M 매크로 대시보드</h1>
   <span class="sub" id="updated">불러오는 중…</span>
+  <span class="seg tabs" id="viewSeg"><button type="button" data-v="simple">간단히</button><button type="button" data-v="detail">자세히</button></span>
+  <span class="seg tabs" id="tabs"><button type="button" data-t="status" class="on">현황</button><button type="button" data-t="money">수익·획득 템</button></span>
   <button id="refresh" type="button">새로고침</button>
 </header>
 
-<main>
+<main id="tabMoney" hidden>
+  <section class="card span12">
+    <h2>얻은 것 <span class="count" id="moneyCount"></span>
+      <span class="toolbar"><span class="seg" id="moneySeg"><button type="button" data-r="today" class="on">오늘</button><button type="button" data-r="yday">어제</button><button type="button" data-r="7">7일</button><button type="button" data-r="14">14일</button></span></span>
+    </h2>
+    <section class="kpis" id="moneyKpis"></section>
+    <div class="dbars" id="moneyBars"></div>
+    <div class="muted small">날짜별 얻은 템 가치(다이아 환산). 무접속으로 쉬는 동안 얻은 것은 다시 켜져서 가방을 읽은 날로 들어가요.</div>
+  </section>
+  <section class="card span5">
+    <h2>많이 나온 템</h2>
+    <div class="scroll"><table id="topItems">
+      <thead><tr><th>템</th><th class="num">개수</th><th class="num">가치</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+  <section class="card span7">
+    <h2>PC별 → 캐릭터별</h2>
+    <div id="moneyList"></div>
+  </section>
+</main>
+
+<main id="tabStatus">
   <section class="kpis" id="kpis"></section>
+
+  <section class="card span12" id="attCard">
+    <h2>지금 손봐야 할 것 <span class="count" id="attCount"></span></h2>
+    <ul class="att" id="attList"></ul>
+  </section>
 
   <section class="card span12">
     <h2>PC별 현황 <span class="count" id="progCount"></span>
       <span class="toolbar">
-        <input id="search" type="search" placeholder="PC·캐릭터·창 검색">
-        <span class="seg"><button type="button" data-f="all" class="on">전체</button><button type="button" data-f="problem">문제만</button></span>
+        <input id="search" type="search" placeholder="PC·계정·캐릭터 검색">
+        <span class="seg" id="winSeg"><button type="button" data-f="all" class="on">전체</button><button type="button" data-f="on">켜진 것</button><button type="button" data-f="problem">문제만</button></span>
         <button type="button" id="expandAll">모두 펼치기</button>
       </span>
     </h2>
-    <div class="scroll"><table id="progTable">
-      <thead><tr>
-        <th>PC</th><th>창 / 캐릭터</th><th>상태</th><th>위치 · 오늘 코스</th>
-        <th class="num">다이아</th><th class="num">오늘</th><th>버전</th><th>마지막 보고</th><th>메시지</th>
-      </tr></thead>
+    <div id="pcList"></div>
+  </section>
+
+  <details class="more detail-only" id="moreLogs">
+    <summary id="moreLogsSum">실패 로그 · 스크린샷 · 세팅 결과</summary>
+    <div class="grid">
+  <section class="card span12">
+    <h2>실패 로그 <span class="count" id="errCount"></span>
+      <select class="filter" id="errFilter"><option value="">전체 프로그램</option></select>
+    </h2>
+    <div class="scroll"><table id="errTable">
+      <thead><tr><th>시각</th><th>프로그램</th><th>단계</th><th>내용</th></tr></thead>
       <tbody></tbody>
     </table></div>
   </section>
 
+  <section class="card span12">
+    <h2>스크린샷 <span class="count" id="shotCount"></span></h2>
+    <div class="scroll"><table id="shotTable">
+      <thead><tr><th>시각</th><th>프로그램</th><th>이름</th><th>메모</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+    <div id="shotView" style="margin-top:8px"></div>
+  </section>
+
+  <section class="card span12">
+    <h2>단계별 세팅 결과 <span class="count" id="setupCount"></span>
+      <span class="toolbar">
+        <select class="filter" id="setupFilter"><option value="">전체 프로그램</option></select>
+        <span class="seg" id="setupSeg"><button type="button" data-f="all" class="on">전체</button><button type="button" data-f="fail">실패만</button></span>
+      </span>
+    </h2>
+    <div class="scroll"><table id="setupTable">
+      <thead><tr><th>시각</th><th>프로그램</th><th>작업</th><th>결과</th><th class="num">걸린 시간</th><th>메모</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+    </div>
+  </details>
+
+  <details class="more detail-only" id="moreEtc">
+    <summary>다이아 정리 · 스케줄 · 할 일 · 진행 상황 · 아이템</summary>
+    <div class="grid">
   <section class="card span12">
     <h2>다이아 정리 <span class="count" id="accCount"></span>
       <span class="toolbar">
@@ -160,46 +341,6 @@
   </section>
 
   <section class="card span7">
-    <h2>단계별 세팅 결과 <span class="count" id="setupCount"></span>
-      <span class="toolbar">
-        <select class="filter" id="setupFilter"><option value="">전체 프로그램</option></select>
-        <span class="seg" id="setupSeg"><button type="button" data-f="all" class="on">전체</button><button type="button" data-f="fail">실패만</button></span>
-      </span>
-    </h2>
-    <div class="scroll"><table id="setupTable">
-      <thead><tr><th>시각</th><th>프로그램</th><th>작업</th><th>결과</th><th class="num">걸린 시간</th><th>메모</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-  </section>
-
-  <section class="card span5">
-    <h2>오늘 얻은 아이템 <span class="count" id="itemCount"></span></h2>
-    <div class="scroll"><table id="itemTable">
-      <thead><tr><th>아이템</th><th class="num">수량</th><th class="num">창</th><th>출처</th><th>마지막</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-  </section>
-
-  <section class="card span7">
-    <h2>실패 로그 <span class="count" id="errCount"></span>
-      <select class="filter" id="errFilter"><option value="">전체 프로그램</option></select>
-    </h2>
-    <div class="scroll"><table id="errTable">
-      <thead><tr><th>시각</th><th>프로그램</th><th>단계</th><th>내용</th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-  </section>
-
-  <section class="card span12">
-    <h2>스크린샷 <span class="count" id="shotCount"></span></h2>
-    <div class="scroll"><table id="shotTable">
-      <thead><tr><th>시각</th><th>프로그램</th><th>이름</th><th>메모</th><th></th></tr></thead>
-      <tbody></tbody>
-    </table></div>
-    <div id="shotView" style="margin-top:8px"></div>
-  </section>
-
-  <section class="card span5">
     <h2>진행 상황</h2>
     <ul class="list" id="progList"></ul>
     <form class="addrow" id="progForm">
@@ -207,6 +348,9 @@
       <button type="submit">기록</button>
     </form>
   </section>
+
+    </div>
+  </details>
 </main>
 <div id="toast"></div>
 
@@ -222,11 +366,13 @@ const VIEW_KEY = (() => {
   }
   return k || '';
 })();
-const REFRESH_MS = 60 * 1000;
+const REFRESH_MS = 30 * 1000; // 켜 둔 동안 30초마다 (서버는 20초 캐시)
 let data = null;
 const openErrors = new Set();
 const openPcs = new Set();
+const closedPcs = new Set();
 const openAccPcs = new Set();
+const openAccs = new Set();
 let accSort = 'pc';
 let progFilter = 'all';
 let setupFilter = 'all';
@@ -339,41 +485,49 @@ function sparkline(points) {
 function render() {
   const d = data;
   document.getElementById('updated').textContent =
-    `${d.today} (${d.weekday}) · ${d.now} 기준 · 1분마다 자동 새로고침`;
+    `${d.today} (${d.weekday}) · ${d.now} 기준 · 30초마다 자동 새로고침`;
 
-  // 요약
+  // 요약 (손볼 것 / 돌아가는 창 / 다이아 / 아데나)
   const progs = d.programs;
+  progs.forEach(p => { p.alerts = alertsOf(p, d); p.sev = p.alerts.some(a => a.level === 'bad') ? 'bad' : p.alerts.length ? 'warn' : p.off || p.quiet ? 'off' : 'ok'; });
   const total = progs.reduce((s, p) => s + (p.diamonds || 0), 0);
   const delta = progs.reduce((s, p) => s + (p.todayDelta || 0), 0);
-  const alive = progs.filter(p => !p.stale && !p.quiet).length;
-  const quiet = progs.filter(p => p.quiet).length;
+  const adena = progs.reduce((s, p) => s + (p.x && p.x.adena || 0), 0);
+  const adenaKnown = progs.some(p => p.x && p.x.adena != null);
+  const bad = progs.filter(p => p.sev === 'bad').length, warn = progs.filter(p => p.sev === 'warn').length;
+  const running = progs.filter(p => !p.off && !p.quiet && !p.stale).length;
+  const offN = progs.filter(p => p.off || p.quiet).length;
   const pcCount = new Set(progs.map(p => p.pc)).size;
-  const todoLeft = d.todos.filter(t => !t.done).length;
-  const kpis = document.getElementById('kpis');
-  kpis.replaceChildren(
+  // 하루 평균 다이아: 어제까지 7일 동안 창별 순증 합 / 7
+  const last7 = new Set(dayList(8).slice(0, 7));
+  d.avgDia = {};
+  (d.diaDaily || []).forEach(r => { if (last7.has(r[0])) d.avgDia[r[1]] = (d.avgDia[r[1]] || 0) + r[2] / 7; });
+  const avgAll = Object.values(d.avgDia).reduce((s, v) => s + v, 0);
+  document.getElementById('kpis').replaceChildren(
+    el('div', { class: 'kpi ' + (bad ? 'alert' : warn ? '' : 'calm') }, el('div', { class: 'label', text: '손볼 것' }),
+       el('div', { class: 'value', text: bad + warn ? `${bad + warn}` : '없음' }),
+       el('div', { class: 'note', text: `급함 ${bad} · 확인 ${warn}` })),
+    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '돌아가는 창' }),
+       el('div', { class: 'value', text: `${running}` }),
+       el('div', { class: 'note', text: `전체 ${progs.length} · 꺼짐/무접속 ${offN} · PC ${pcCount}대` })),
     el('div', { class: 'kpi' }, el('div', { class: 'label', text: '총 다이아' }),
        el('div', { class: 'value', text: fmtNum(total) }),
        el('div', { class: 'note' }, el('span', { class: delta > 0 ? 'up' : delta < 0 ? 'down' : '', text: '오늘 ' + signed(delta) })),
        sparkline(d.diaTrend)),
-    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '접속 중 / 무접속' }),
-       el('div', { class: 'value', text: `${alive} / ${quiet}` }),
-       el('div', { class: 'note', text: `PC ${pcCount}대 · 창 ${progs.length}개` })),
-    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '문제' }),
-       el('div', { class: 'value' + (progs.some(p => p.problem) ? ' down' : ''), text: fmtNum(progs.filter(p => p.problem).length) }),
-       el('div', { class: 'note', text: `사망·오류·응답없음(${d.staleMin}분) · 오늘 사망 ${progs.reduce((s, p) => s + (p.deaths || 0), 0)}회` })),
-    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '오늘 실패' }),
-       el('div', { class: 'value' + (d.todayErrors ? ' down' : ''), text: fmtNum(d.todayErrors) }),
-       el('div', { class: 'note', text: '최근 200건 중 오늘 것' })),
-    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '사이클' }),
-       el('div', { class: 'value', text: `${d.cycleDay}일차` }),
-       el('div', { class: 'note', text: `${d.cycleLen}일 사이클 · ${d.weekday}요일 · 규칙 ${d.schedule.length}개` })),
-    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '남은 할 일' }),
-       el('div', { class: 'value', text: fmtNum(todoLeft) }),
-       el('div', { class: 'note', text: `전체 ${d.todos.length}개` })),
+    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '하루 평균 다이아' }),
+       el('div', { class: 'value', text: signed(Math.round(avgAll)) }),
+       el('div', { class: 'note', text: `최근 7일 · PC당 ${signed(Math.round(avgAll / Math.max(1, pcCount)))}` })),
+    el('div', { class: 'kpi detail-only' }, el('div', { class: 'label', text: '총 아데나' }),
+       el('div', { class: 'value', text: adenaKnown ? shortNum(adena) : '–' }),
+       el('div', { class: 'note', text: adenaKnown ? `${progs.filter(p => p.x && p.x.adena != null).length}개 창 합계` : '캐릭터 수치가 오면 보여요' })),
   );
 
+  renderAttention();
   renderPrograms();
+  renderMoney();
   renderAccounts();
+  document.getElementById('moreLogsSum').textContent =
+    `실패 로그 ${d.todayErrors ? '(오늘 ' + d.todayErrors + '건)' : ''} · 스크린샷 ${(d.shots || []).length}장 · 세팅 결과 ${(d.setups || []).length}건`;
 
   // 스케줄
   document.getElementById('schCount').textContent = `${d.cycleDay}일차 · ${d.weekday}요일 · ${d.schedule.length}건`;
@@ -389,7 +543,7 @@ function render() {
   // 할 일 (안 한 것 먼저, 우선순위 순)
   const pri = { '높음': 0, '보통': 1, '낮음': 2 };
   const todos = [...d.todos].sort((a, b) => a.done - b.done || (pri[a.priority] ?? 1) - (pri[b.priority] ?? 1) || a.no - b.no);
-  document.getElementById('todoCount').textContent = `${todoLeft} 남음`;
+  document.getElementById('todoCount').textContent = `${d.todos.filter(t => !t.done).length} 남음`;
   document.getElementById('todoList').replaceChildren(...(todos.length ? todos.map(t => el('li', { class: t.done ? 'done' : '' },
     el('input', { type: 'checkbox', checked: t.done, 'aria-label': '완료',
       onchange: e => update('setTodoDone', t.row, e.target.checked, () => { t.done = e.target.checked; render(); }) }),
@@ -413,17 +567,6 @@ function render() {
   sf.value = sIds.includes(sKeep) ? sKeep : '';
   renderSetups();
 
-  // 오늘 얻은 아이템
-  const items = d.items || [];
-  document.getElementById('itemCount').textContent = `${items.length}종`;
-  document.querySelector('#itemTable tbody').replaceChildren(...(items.length ? items.map(x => el('tr', null,
-    el('td', { text: x.name }),
-    el('td', { class: 'num', text: fmtNum(x.qty) }),
-    el('td', { class: 'num', text: fmtNum(x.windows) }),
-    el('td', { class: 'muted', text: x.sources || '–' }),
-    el('td', { class: 'muted', text: x.last.slice(11) }),
-  )) : [el('tr', null, el('td', { colspan: 5, class: 'empty', text: '오늘 기록된 아이템이 없어요.' }))]));
-
   // 스크린샷
   const shots = d.shots || [];
   document.getElementById('shotCount').textContent = `최근 ${shots.length}장`;
@@ -442,54 +585,330 @@ function render() {
   )) : [el('li', { class: 'empty', text: '기록이 없어요.' })]));
 }
 
+const RECENT_ERR_MIN = 30;   // 이 시간 안의 실패 로그는 '손볼 것'에 올림
+const STAT_FRESH_MIN = 90;  // 캐릭터 수치가 이보다 오래되면 판단에 안 씀
+
+function shortNum(n) {
+  if (n == null) return '–';
+  if (Math.abs(n) >= 1e8) return (n / 1e8).toFixed(n >= 1e9 ? 0 : 1) + '억';
+  if (Math.abs(n) >= 1e4) return Math.round(n / 1e4).toLocaleString('ko-KR') + '만';
+  return fmtNum(n);
+}
+const pair = v => Array.isArray(v) && v.length === 2 && v[1] > 0 ? v : null;
+function minutesSince(ts, nowStr) {
+  const a = Date.parse(String(ts).replace(' ', 'T')), b = Date.parse(String(nowStr).replace(' ', 'T'));
+  return isNaN(a) || isNaN(b) ? null : Math.round((b - a) / 60000);
+}
+function winKey(p) { return p.pc + '/' + p.inst; }
+
+// 창 하나의 '손볼 것' 목록: [{text, level:'bad'|'warn'}]
+function alertsOf(p, d) {
+  const out = [];
+  const add = (level, text) => out.push({ level, text });
+  if (p.stale) add('bad', p.ageMin == null ? '보고 없음' : `응답없음 ${ageText(p.ageMin)}`);
+  if (/사망/.test(p.status)) add('bad', '사망');
+  else if (!p.off && /오류|실패|게임 꺼짐|튕김|멈춤|끊김/.test(p.status)) add('bad', p.status);
+  if (p.deaths && !/사망/.test(p.status)) add('warn', `오늘 사망 ${p.deaths}회`);
+  const x = p.x || {};
+  const fresh = p.xAgeMin != null && p.xAgeMin <= STAT_FRESH_MIN && !p.off && !p.quiet;
+  if (fresh) {
+    if (x.potion === 0) add('bad', '물약 0');
+    const hp = pair(x.hp), mp = pair(x.mp);
+    if (hp && hp[0] / hp[1] < 0.3) add('bad', `HP ${Math.round(hp[0] / hp[1] * 100)}%`);
+    if (mp && mp[0] === 0) add('warn', 'MP 0');
+    if (x.adena != null && x.adena < 3000000) add('warn', `아데나 ${shortNum(x.adena)} (300만 미만)`);
+    if (x.weight != null && x.weight >= 80) add(x.weight >= 90 ? 'bad' : 'warn', `무게 ${x.weight}%`);
+  }
+  if (Array.isArray(x.empty_slots) && x.empty_slots.length) add('warn', `빈 장비 칸: ${x.empty_slots.slice(0, 4).join(', ')}${x.empty_slots.length > 4 ? ' 외' : ''}`);
+  if (x.rings != null && x.rings < 2) add('warn', `방어 반지 ${x.rings}개`);
+  if (x.stat_points) add('warn', `남은 스탯 ${x.stat_points}`);
+  (Array.isArray(x.alerts) ? x.alerts : []).forEach(a => a && a.text && !out.some(o => o.text === a.text) && add(a.level === 'bad' ? 'bad' : 'warn', String(a.text)));
+  // 최근 실패 로그 (같은 창)
+  const recent = (d.errors || []).filter(e => e.id.split('/')[0] === p.pc && e.id.split('/').pop() === p.inst && (minutesSince(e.ts, d.now) ?? 999) <= RECENT_ERR_MIN);
+  if (recent.length && !out.some(o => o.level === 'bad')) add('warn', `최근 실패: ${recent[0].message}` + (recent.length > 1 ? ` 외 ${recent.length - 1}건` : ''));
+  return out;
+}
+
+function doingText(p) {
+  const x = p.x || {};
+  return [x.task || (p.off || p.quiet ? '' : p.status), p.location, x.screen && x.screen !== 'field' ? `화면: ${x.screen}` : ''].filter(Boolean).join(' · ');
+}
+
+function chips(alerts) {
+  return el('span', { class: 'chips' }, ...alerts.map(a => el('span', { class: 'chip ' + a.level, text: a.text })));
+}
+
+// 사람 쪽에서 부르는 이름: 계정(창) → 캐릭터(본캐·부캐)
+function accName(p) { return p.account || `${p.accountNo}번 계정`; }
+function charLabel(c) { return c.role ? `${c.role} · ${c.name}` : c.name; }
+const sevRank = s => s === 'bad' ? 0 : s === 'warn' ? 1 : s === 'ok' ? 2 : 3;
+
+// 'PC → 손볼 창들'로 묶어서 한 줄씩
+function renderAttention() {
+  const d = data;
+  const byPc = new Map();
+  d.programs.filter(p => p.alerts.length).forEach(p => { if (!byPc.has(p.pc)) byPc.set(p.pc, []); byPc.get(p.pc).push(p); });
+  const shotsBy = {};
+  (d.shots || []).forEach(s => { const k = s.pc + '/' + s.win.split('/').pop(); if (!shotsBy[k] || s.ts > shotsBy[k].ts) shotsBy[k] = s; });
+  const all = [...byPc.values()].flat();
+  const bad = all.filter(p => p.sev === 'bad').length;
+  document.getElementById('attCount').textContent = all.length ? `PC ${byPc.size}대 · 급함 ${bad} · 확인 ${all.length - bad}` : '';
+  const ul = document.getElementById('attList');
+  if (!all.length) { ul.replaceChildren(el('li', { class: 'allgood' }, el('span', { class: 'sev ok' }), '지금 손볼 것이 없어요')); return; }
+  const order = [...byPc.entries()].sort((a, b) => Math.min(...a[1].map(p => sevRank(p.sev))) - Math.min(...b[1].map(p => sevRank(p.sev))) || a[1][0].pcNo - b[1][0].pcNo);
+  const MAX = 15;
+  const simple = document.body.classList.contains('simple');
+  ul.replaceChildren(...order.slice(0, MAX).map(([pc, ps]) => {
+    ps.sort((a, b) => sevRank(a.sev) - sevRank(b.sev) || a.inst.localeCompare(b.inst, 'ko', { numeric: true }));
+    const sev = ps.some(p => p.sev === 'bad') ? 'bad' : 'warn';
+    return el('li', null,
+      el('span', { class: 'sev ' + sev }),
+      el('button', { type: 'button', class: 'who link', text: `${ps[0].pcNo ? ps[0].pcNo + '번 ' : ''}${pc}`, onclick: () => jumpTo(pc) }),
+      el('span', { class: 'what' }, ...(simple ? ps.filter(p => p.sev === 'bad') : ps).map(p => {
+        const shot = shotsBy[winKey(p)];
+        return el('div', { class: 'attwin' },
+          el('span', { class: 'acc', text: `${accName(p)} ${p.x ? charLabel(p.x).split(' · ')[0] : ''}` }),
+          chips(p.alerts),
+          shot ? el('button', { type: 'button', class: 'mini', text: '스샷', onclick: () => { document.getElementById('moreLogs').open = true; showShot(shot); document.getElementById('shotView').scrollIntoView({ behavior: 'smooth' }); } }) : null);
+      }), simple && ps.some(p => p.sev === 'warn') ? el('div', { class: 'attwin' }, el('span', { class: 'chip warn', text: `확인할 것 ${ps.filter(p => p.sev === 'warn').length}개 계정` }), el('span', { class: 'muted small', text: '자세히에서 보기' })) : null),
+      el('span', { class: 'when', text: ageText(Math.min(...ps.map(p => p.ageMin ?? 1e9))) }));
+  }), ...(order.length > MAX ? [el('li', { class: 'muted', text: `외 PC ${order.length - MAX}대는 아래 '문제만'에서 보세요` })] : []));
+}
+function jumpTo(pc) {
+  closedPcs.delete(pc); openPcs.add(pc); renderPrograms();
+  const t = document.querySelector(`[data-pc="${CSS.escape(pc)}"]`); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+function meter(cls, cur, max, label) {
+  const pct = max > 0 ? Math.max(0, Math.min(100, cur / max * 100)) : 0;
+  const m = el('div', { class: 'meter ' + cls, title: `${fmtNum(cur)} / ${fmtNum(max)}` }, el('b', { text: label }));
+  const bar = el('i'); bar.style.width = pct + '%'; m.prepend(bar);
+  return m;
+}
+
+// 기간 안에 이 창·캐릭터가 얻은 템 (수익 탭과 같은 기준)
+function lootOf(id, cname, days) {
+  return (data.loot || []).filter(r => r[1] === id && (cname == null || r[2] === cname) && days.has(r[0]));
+}
+const sumVal = rows => rows.reduce((s, r) => s + (r[5] === '획득' ? r[7] : 0), 0);
+const rareN = rows => rows.reduce((s, r) => s + (r[5] === '획득' && /희귀|영웅|전설|신화/.test(r[4]) ? r[6] : 0), 0);
+function todaySet() { return new Set([data.today]); }
+
+// 캐릭터 카드 (본캐·부캐 둘 다; 쉬는 캐릭은 마지막으로 읽은 값과 시각)
+function charCard(p, c) {
+  const hp = pair(c.hp), mp = pair(c.mp);
+  const stats = [];
+  if (hp) stats.push(el('span', { class: 'k', text: 'HP' }), meter('hp', hp[0], hp[1], `${fmtNum(hp[0])}/${fmtNum(hp[1])}`));
+  if (mp) stats.push(el('span', { class: 'k', text: 'MP' }), meter('mp', mp[0], mp[1], `${fmtNum(mp[0])}/${fmtNum(mp[1])}`));
+  if (c.exp != null) stats.push(el('span', { class: 'k', text: '경험' }), meter('ex', c.exp, 100, `${Number(c.exp).toFixed(1)}%`));
+  const nums = [];
+  if (c.potion != null) nums.push(el('span', { class: c.potion === 0 ? 'down' : '', text: `물약 ${fmtNum(c.potion)}` }));
+  if (c.adena != null) nums.push(el('span', { text: `아데나 ${shortNum(c.adena)}` }, c.adenaToday ? el('span', { class: c.adenaToday > 0 ? 'up' : 'down', text: ` (오늘 ${c.adenaToday > 0 ? '+' : ''}${shortNum(c.adenaToday)})` }) : null));
+  if (c.ac != null) nums.push(el('span', { class: 'muted', text: `AC ${c.ac}` }));
+  if (c.atk != null) nums.push(el('span', { class: 'muted', text: `공격 ${c.atk}` }));
+  const live = c.active && !p.off && !p.quiet;
+  const loot = lootOf(p.id, c.name, todaySet()).filter(r => r[5] === '획득').sort((a, b) => b[7] - a[7] || b[6] - a[6]);
+  const sev = c.active ? p.sev : 'off';
+  return el('div', { class: 'win ' + (live ? sev : 'rest') },
+    el('div', { class: 'top' },
+      el('span', { class: 'wname', text: charLabel(c) }),
+      c.level != null ? el('span', { class: 'muted', text: `Lv${c.level}` }) : null,
+      live ? statusBadge(p) : el('span', { class: 'badge b-idle', text: c.active ? (p.off ? '꺼짐' : '무접속') : '쉬는 중' })),
+    el('div', { class: 'doing', text: (live ? doingText(p) : `마지막으로 읽은 값 · ${c.at ? c.at.slice(5) : '–'} (${ageText(c.ageMin)})`) || '–' }),
+    stats.length ? el('div', { class: 'stats' }, ...stats) : null,
+    nums.length ? el('div', { class: 'row2' }, ...nums) : null,
+    extraLines(c),
+    c.active && p.alerts.length ? el('div', { class: 'chips' }, ...p.alerts.map(a => el('span', { class: 'chip ' + a.level, text: a.text }))) : null,
+    loot.length ? el('div', { class: 'loot' }, el('span', { class: 'k', text: '오늘 얻은 것 ' }),
+      ...loot.slice(0, 6).map(r => el('span', { class: 'item g-' + gradeCls(r[4]), text: `${r[3]}${r[6] > 1 ? ' ×' + fmtNum(r[6]) : ''}` })),
+      loot.length > 6 ? el('span', { class: 'muted', text: ` 외 ${loot.length - 6}종` }) : null) : null);
+}
+// 자세히: 시간제 던전 남은 시간, 조각·기운, 장비 강화 상태
+function extraLines(c) {
+  const out = [];
+  const dg = c.dungeons && typeof c.dungeons === 'object' ? Object.entries(c.dungeons) : [];
+  if (dg.length) out.push(el('div', { class: 'xline detail-only' }, el('span', { class: 'k', text: '던전 시간' }),
+    ...dg.map(([n, v]) => { const [left, max] = Array.isArray(v) ? v : [v, null];
+      return el('span', { class: 'tag ' + (left > 0 ? 'left' : 'done'), text: left > 0 ? `${n} ${left}분 남음` : `${n} 다 씀` }); })));
+  if (c.shards != null || c.energy != null) out.push(el('div', { class: 'xline detail-only' }, el('span', { class: 'k', text: '재료' }),
+    c.shards != null ? el('span', { class: 'tag', text: `마력의 조각 ${fmtNum(c.shards)}` }) : null,
+    c.energy != null ? el('span', { class: 'tag', text: `마력의 기운 ${fmtNum(c.energy)}` }) : null));
+  const eq = Array.isArray(c.equip) ? c.equip : [];
+  const empty = Array.isArray(c.empty_slots) ? c.empty_slots : [];
+  if (eq.length || empty.length) {
+    const en0 = eq.filter(e => !e.en).length;
+    out.push(el('div', { class: 'xline detail-only' }, el('span', { class: 'k', text: `장비${en0 ? ` (강화 안 함 ${en0})` : ''}` }),
+      ...eq.map(e => el('span', { class: 'tag' + (e.en ? '' : ' en0'), title: e.name || '', text: `${e.en ? '+' + e.en + ' ' : ''}${e.slot}` })),
+      ...empty.map(n => el('span', { class: 'tag empty', text: `${n} 없음` }))));
+  }
+  return out.length ? el('div', null, ...out) : null;
+}
+function gradeCls(g) { return /신화|전설/.test(g) ? 'leg' : /영웅/.test(g) ? 'hero' : /희귀/.test(g) ? 'rare' : /고급/.test(g) ? 'adv' : 'n'; }
+
+// 계정(창) 한 줄: 지금 캐릭 · 하는 일 · 핵심 숫자 · 문제
+function accRow(p) {
+  const x = p.x || {};
+  const hp = pair(x.hp);
+  const key = 'a:' + p.id;
+  const open = openAccs.has(key);
+  const todayLoot = lootOf(p.id, null, todaySet());
+  const v = sumVal(todayLoot);
+  const row = el('div', { class: 'accrow ' + p.sev + (open ? ' open' : ''), onclick: () => { open ? openAccs.delete(key) : openAccs.add(key); renderPrograms(); } },
+    el('span', { class: 'sev ' + p.sev }),
+    el('span', { class: 'aname' }, accName(p), el('small', { text: ' ' + (p.group ? p.group + '조 ' : '') + p.inst })),
+    el('span', { class: 'achar' }, x.role || p.character ? el('b', { text: x.role || p.character }) : null, x.level != null ? ` Lv${x.level}` : '',
+      el('div', { class: 'doing', text: doingText(p) || (p.off ? '꺼 둠' : p.quiet ? p.status : '–') })),
+    el('span', { class: 'ahp detail-only' }, hp ? meter('hp', hp[0], hp[1], `${Math.round(hp[0] / hp[1] * 100)}%`) : null,
+      x.potion != null ? el('span', { class: x.potion === 0 ? 'down' : 'muted', text: `물약 ${fmtNum(x.potion)}` }) : null),
+    el('span', { class: 'anum' }, `💎 ${fmtNum(p.diamonds)}`, p.todayDelta ? el('span', { class: p.todayDelta > 0 ? 'up' : 'down', text: ` ${signed(p.todayDelta)}` }) : null,
+      el('div', { class: 'avg', text: data.avgDia[p.id] != null ? `평균 ${signed(Math.round(data.avgDia[p.id]))}/일` : '' }),
+      el('div', { class: 'muted detail-only', text: x.adena != null ? `아데나 ${shortNum(x.adena)}` : '' })),
+    el('span', { class: 'aloot detail-only', text: todayLoot.length ? `오늘 템 ${todayLoot.filter(r => r[5] === '획득').length}종${v ? ' · 💎' + fmtNum(v) : ''}` : '' }),
+    el('span', { class: 'achips' }, chips(p.alerts)),
+    el('span', { class: 'when', text: ageText(p.ageMin) }));
+  if (!open) return row;
+  const cs = p.chars && p.chars.length ? p.chars : [Object.assign({ name: p.character || '캐릭터', active: true }, x)];
+  return el('div', null, row, el('div', { class: 'charcards' }, ...cs.map(c => charCard(p, c))));
+}
+
 function renderPrograms() {
   const q = document.getElementById('search').value.trim().toLowerCase();
   const all = data.programs;
-  const list = all.filter(p => (progFilter !== 'problem' || p.problem) &&
-    (!q || [p.pc, p.no, p.inst, p.character, p.location, p.status, String(p.pcNo)].some(v => String(v).toLowerCase().includes(q))));
+  const list = all.filter(p => (progFilter === 'all' || (progFilter === 'problem' ? p.alerts.length : !p.off && !p.quiet)) &&
+    (!q || [p.pc, p.no, p.inst, p.character, accName(p), p.location, p.status, String(p.pcNo), p.x && p.x.task].some(v => String(v || '').toLowerCase().includes(q))));
   const pcs = new Map();
   list.forEach(p => { if (!pcs.has(p.pc)) pcs.set(p.pc, []); pcs.get(p.pc).push(p); });
-  document.getElementById('progCount').textContent = `PC ${new Set(all.map(p => p.pc)).size}대 · 창 ${all.length}개` + (list.length !== all.length ? ` (표시 ${list.length})` : '');
-  const autoOpen = !!q || progFilter === 'problem';
-  const rows = [];
-  for (const [pc, ps] of pcs) {
-    const open = autoOpen || openPcs.has(pc);
+  const nChars = all.reduce((s, p) => s + Math.max(1, (p.chars || []).length), 0);
+  document.getElementById('progCount').textContent = `PC ${new Set(all.map(p => p.pc)).size}대 · 계정 ${all.length}개 · 캐릭터 ${nChars}개` + (list.length !== all.length ? ` (표시 ${list.length})` : '');
+  const today = todaySet();
+  const order = [...pcs.entries()].sort((a, b) => Math.min(...a[1].map(p => sevRank(p.sev))) - Math.min(...b[1].map(p => sevRank(p.sev))) || a[1][0].pcNo - b[1][0].pcNo);
+  const blocks = order.map(([pc, ps]) => {
+    const nBad = ps.filter(p => p.sev === 'bad').length, nWarn = ps.filter(p => p.sev === 'warn').length;
+    const live = ps.filter(p => !p.off && !p.quiet);
+    const open = openPcs.has(pc) || (!closedPcs.has(pc) && (!!q || progFilter === 'problem'));
     const dia = ps.reduce((s, p) => s + (p.diamonds || 0), 0);
-    const delta = ps.reduce((s, p) => s + (p.todayDelta || 0), 0);
-    const bad = ps.filter(p => p.problem).length;
-    const online = ps.filter(p => !p.quiet && !p.stale).length;
-    const groups = [...new Set(ps.filter(p => !p.quiet && !p.stale && p.group).map(p => p.group))];
-    const latest = Math.min(...ps.map(p => p.ageMin == null ? Infinity : p.ageMin));
+    const dd = ps.reduce((s, p) => s + (p.todayDelta || 0), 0);
+    const ad = ps.reduce((s, p) => s + (p.chars || []).reduce((t, c) => t + (c.adenaToday || 0), 0), 0);
+    const loot = (data.loot || []).filter(r => today.has(r[0]) && r[1].split('/')[0] === pc);
+    const v = sumVal(loot), rare = rareN(loot);
     const versions = [...new Set(ps.map(p => p.version).filter(Boolean))];
-    rows.push(el('tr', { class: 'pc-row' + (open ? ' open' : ''), onclick: () => { openPcs.has(pc) ? openPcs.delete(pc) : openPcs.add(pc); renderPrograms(); } },
-      el('td', { class: 'no', text: `${ps[0].pcNo}번 ${pc}` }),
-      el('td', { text: `창 ${ps.length}개` + (groups.length ? ` · 접속 ${groups.join(',')}조` : '') }),
-      el('td', null, bad ? el('span', { class: 'badge b-bad', text: `문제 ${bad}` }) : el('span', { class: 'badge b-ok', text: '정상' }),
-         ' ', el('span', { class: 'muted', text: `접속 ${online}` }),
-         (() => { const dd = ps.reduce((s, p) => s + (p.deaths || 0), 0), heavy = ps.filter(p => p.weight >= 80).length;
-                  return dd || heavy ? el('div', { class: 'extra' }, dd ? el('span', { class: 'bad', text: `사망 ${dd}` }) : '', dd && heavy ? ' · ' : '',
-                    heavy ? el('span', { class: 'warn', text: `무게 80%↑ ${heavy}` }) : '') : null; })()),
-      el('td', { class: 'muted', text: [...new Set(ps.map(p => p.route).filter(Boolean))].slice(0, 2).join(' / ') }),
-      el('td', { class: 'num', text: fmtNum(dia) }),
-      el('td', { class: 'num ' + (delta > 0 ? 'up' : delta < 0 ? 'down' : 'muted'), text: signed(delta) }),
-      el('td', { class: versions.length > 1 ? 'down' : 'muted', title: versions.length > 1 ? '버전이 섞여 있어요' : null, text: versions.join(', ') || '–' }),
-      el('td', { class: 'muted', text: latest === Infinity ? '–' : ageText(latest) }),
-      el('td'),
-    ));
-    if (open) ps.forEach(p => rows.push(el('tr', { class: 'inst-row' },
-      el('td', { text: p.no }),
-      el('td', null, (p.group ? p.group + '조 · ' : '') + p.inst, p.character ? el('span', { class: 'muted', text: ' · ' + p.character }) : null),
-      el('td', null, statusBadge(p), extraLine(p)),
-      el('td', null, p.location || '–', p.route ? el('div', { class: 'route', text: '오늘: ' + p.route }) : null),
-      el('td', { class: 'num', text: fmtNum(p.diamonds) }),
-      el('td', { class: 'num ' + (p.todayDelta > 0 ? 'up' : p.todayDelta < 0 ? 'down' : 'muted'), text: signed(p.todayDelta) }),
-      el('td', { class: 'muted', text: p.version || '–' }),
-      el('td', { class: p.stale ? 'down' : 'muted', title: p.updated, text: ageText(p.ageMin) || '–' }),
-      el('td', { class: 'muted', text: p.message || '' }),
-    )));
-  }
-  document.querySelector('#progTable tbody').replaceChildren(...(rows.length ? rows :
-    [el('tr', null, el('td', { colspan: 9, class: 'empty', text: all.length ? '조건에 맞는 창이 없어요.' : '아직 보고한 프로그램이 없어요. 매크로에 dash_sync를 연결하면 여기에 나타납니다.' }))]));
+    const latest = Math.min(...ps.map(p => p.ageMin == null ? Infinity : p.ageMin));
+    const sev = nBad ? 'bad' : nWarn ? 'warn' : live.length ? 'ok' : 'off';
+    const head = el('div', { class: 'pchead', onclick: () => {
+        if (open) { openPcs.delete(pc); closedPcs.add(pc); } else { closedPcs.delete(pc); openPcs.add(pc); }
+        renderPrograms(); } },
+      el('span', { class: 'sev ' + sev }),
+      el('span', { class: 'name', text: `${ps[0].pcNo ? ps[0].pcNo + '번 ' : ''}${pc}` }),
+      el('span', { class: 'meta', text: `돌아감 ${live.length}/${ps.length}` }),
+      nBad ? el('span', { class: 'chip bad', text: `급함 ${nBad}` }) : null,
+      nWarn ? el('span', { class: 'chip warn', text: `확인 ${nWarn}` }) : null,
+      versions.length > 1 ? el('span', { class: 'chip warn', text: '버전 섞임' }) : null,
+      el('span', { class: 'right' },
+        el('span', null, `💎 ${fmtNum(dia)}`, dd ? el('span', { class: dd > 0 ? 'up' : 'down', text: ` ${signed(dd)}` }) : null),
+        el('span', { class: 'avg', text: `하루 평균 ${signed(Math.round(ps.reduce((s, p) => s + (data.avgDia[p.id] || 0), 0)))}` }),
+        ad ? el('span', { class: 'muted detail-only', text: `아데나 ${ad > 0 ? '+' : ''}${shortNum(ad)}` }) : null,
+        loot.length ? el('span', { class: 'muted detail-only', text: `템 ${v ? '💎' + fmtNum(v) : loot.length + '종'}${rare ? ' · 희귀+ ' + rare : ''}` }) : null,
+        el('span', { class: 'muted', text: latest === Infinity ? '–' : ageText(latest) })));
+    const block = el('div', { class: 'pcblock' + (open ? ' open' : ''), 'data-pc': pc }, head);
+    if (open) block.append(el('div', { class: 'accs' }, ...ps.map(accRow)));
+    return block;
+  });
+  document.getElementById('pcList').replaceChildren(...(blocks.length ? blocks :
+    [el('div', { class: 'empty', text: all.length ? '조건에 맞는 창이 없어요.' : '아직 보고한 프로그램이 없어요.' })]));
+}
+
+/* ───────── 수익 탭: 전체 → PC → 캐릭터 → 템, 날짜별 ───────── */
+let moneyRange = 'today';
+const openMoney = new Set();
+function dayList(n) {
+  const out = []; const t = Date.parse(data.today + 'T00:00:00Z');
+  for (let i = n - 1; i >= 0; i--) out.push(new Date(t - i * 864e5).toISOString().slice(0, 10));
+  return out;
+}
+function rangeDays() {
+  if (moneyRange === 'today') return [data.today];
+  if (moneyRange === 'yday') return [dayList(2)[0]];
+  return dayList(moneyRange === '7' ? 7 : 14);
+}
+function renderMoney() {
+  const d = data;
+  const days = rangeDays(), set = new Set(days);
+  const loot = (d.loot || []).filter(r => set.has(r[0]));
+  const gain = loot.filter(r => r[5] === '획득'), sold = loot.filter(r => r[5] === '판매');
+  const dia = (d.diaDaily || []).filter(r => set.has(r[0]));
+  const earn = (d.earn || []).filter(r => set.has(r[0]));
+  // 오늘 아데나는 캐릭터 수치에서
+  if (set.has(d.today)) d.programs.forEach(p => (p.chars || []).forEach(c => { if (c.adenaToday != null) earn.push([d.today, p.id, c.name, c.adenaToday]); }));
+  const sum = (rows, i) => rows.reduce((s, r) => s + (Number(r[i]) || 0), 0);
+  const label = { today: '오늘', yday: '어제', 7: '최근 7일', 14: '최근 14일' }[moneyRange];
+  document.getElementById('moneyKpis').replaceChildren(
+    el('div', { class: 'kpi' }, el('div', { class: 'label', text: `${label} 얻은 템 가치` }), el('div', { class: 'value', text: '💎 ' + fmtNum(sumVal(gain)) }),
+       el('div', { class: 'note', text: `${new Set(gain.map(r => r[3])).size}종 · ${fmtNum(sum(gain, 6))}개` })),
+    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '희귀 이상' }), el('div', { class: 'value', text: fmtNum(rareN(gain)) }),
+       el('div', { class: 'note', text: sold.length ? `판매 💎${fmtNum(sum(sold, 7))}` : '판매 기록 없음' })),
+    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '다이아 증감' }), el('div', { class: 'value', text: signed(sum(dia, 2)) }),
+       el('div', { class: 'note', text: `하루 평균 ${signed(Math.round(sum(dia, 2) / days.length))}` })),
+    el('div', { class: 'kpi' }, el('div', { class: 'label', text: '아데나 증감' }), el('div', { class: 'value', text: (sum(earn, 3) > 0 ? '+' : '') + shortNum(sum(earn, 3)) }),
+       el('div', { class: 'note', text: `${earn.length}개 캐릭터 기록` })));
+
+  // 날짜별 막대 (최근 14일, 템 가치)
+  const all14 = dayList(14);
+  const perDay = all14.map(day => ({ day, v: sumVal((d.loot || []).filter(r => r[0] === day)), dia: (d.diaDaily || []).filter(r => r[0] === day).reduce((s, r) => s + r[2], 0) }));
+  const maxV = Math.max(1, ...perDay.map(x => x.v));
+  document.getElementById('moneyBars').replaceChildren(...perDay.map(x => {
+    const b = el('div', { class: 'dbar' + (set.has(x.day) ? ' sel' : ''), title: `${x.day} · 템 💎${fmtNum(x.v)} · 다이아 ${signed(x.dia)}` },
+      el('span', { class: 'v', text: x.v ? fmtNum(x.v) : '' }), el('i'), el('span', { class: 'd', text: x.day.slice(5).replace('-', '/') }));
+    b.querySelector('i').style.height = Math.round(x.v / maxV * 100) + '%';
+    return b;
+  }));
+
+  // 많이 나온 템
+  const byItem = new Map();
+  gain.forEach(r => { const a = byItem.get(r[3]) || { name: r[3], grade: r[4], qty: 0, v: 0, pcs: new Set() }; a.qty += r[6]; a.v += r[7]; a.pcs.add(r[1].split('/')[0]); byItem.set(r[3], a); });
+  const items = [...byItem.values()].sort((a, b) => b.v - a.v || b.qty - a.qty);
+  document.querySelector('#topItems tbody').replaceChildren(...(items.length ? items.slice(0, 15).map(a => el('tr', null,
+    el('td', null, el('span', { class: 'item g-' + gradeCls(a.grade), title: `${a.grade || '일반'} · PC ${a.pcs.size}대`, text: a.name })),
+    el('td', { class: 'num', text: fmtNum(a.qty) }),
+    el('td', { class: 'num', text: a.v ? '💎' + fmtNum(a.v) : '–' }),
+    )) : [el('tr', null, el('td', { colspan: 3, class: 'empty', text: '이 기간에 기록된 템이 없어요.' }))]));
+
+  // PC별 → 계정·캐릭터별 → 템
+  const pcs = new Map();
+  const touch = (pc) => pcs.get(pc) || (pcs.set(pc, { pc, v: 0, rare: 0, dia: 0, ad: 0, chars: new Map() }), pcs.get(pc));
+  const ch = (P, id, cname) => { const k = id + '|' + cname; return P.chars.get(k) || (P.chars.set(k, { id, cname, v: 0, rare: 0, ad: 0, rows: [] }), P.chars.get(k)); };
+  gain.concat(sold).forEach(r => { const P = touch(r[1].split('/')[0]); const C = ch(P, r[1], r[2]); C.rows.push(r);
+    if (r[5] === '획득') { P.v += r[7]; C.v += r[7]; if (/희귀|영웅|전설|신화/.test(r[4])) { P.rare += r[6]; C.rare += r[6]; } } });
+  dia.forEach(r => { touch(r[1].split('/')[0]).dia += r[2]; });
+  earn.forEach(r => { const P = touch(r[1].split('/')[0]); P.ad += r[3]; ch(P, r[1], r[2]).ad += r[3]; });
+  const pcNoOf = {}; d.programs.forEach(p => { pcNoOf[p.pc] = p.pcNo; });
+  const accOf = {}; d.programs.forEach(p => { accOf[p.id] = p; });
+  const rows = [...pcs.values()].sort((a, b) => b.v - a.v || b.dia - a.dia);
+  document.getElementById('moneyCount').textContent = `${label} · PC ${rows.length}대`;
+  document.getElementById('moneyList').replaceChildren(...(rows.length ? rows.map(P => {
+    const open = openMoney.has(P.pc);
+    const blk = el('div', { class: 'pcblock' + (open ? ' open' : '') },
+      el('div', { class: 'pchead', onclick: () => { open ? openMoney.delete(P.pc) : openMoney.add(P.pc); renderMoney(); } },
+        el('span', { class: 'name', text: `${pcNoOf[P.pc] ? pcNoOf[P.pc] + '번 ' : ''}${P.pc}` }),
+        el('span', { class: 'right' },
+          el('b', { text: '템 💎' + fmtNum(P.v) }), P.rare ? el('span', { class: 'muted', text: `희귀+ ${P.rare}` }) : null,
+          el('span', { class: P.dia > 0 ? 'up' : P.dia < 0 ? 'down' : 'muted', text: `다이아 ${signed(P.dia)}` }),
+          el('span', { class: 'muted', text: `아데나 ${P.ad > 0 ? '+' : ''}${shortNum(P.ad)}` }))));
+    if (open) {
+      const cs = [...P.chars.values()].sort((a, b) => a.id.localeCompare(b.id, 'ko', { numeric: true }) || a.cname.localeCompare(b.cname, 'ko', { numeric: true }));
+      blk.append(el('div', { class: 'accs' }, ...cs.map(C => {
+        const p = accOf[C.id]; const c = p && (p.chars || []).find(z => z.name === C.cname);
+        const items = new Map();
+        C.rows.forEach(r => { const k = r[3] + '|' + r[5]; const a = items.get(k) || { name: r[3], grade: r[4], kind: r[5], qty: 0, v: 0, days: new Set() }; a.qty += r[6]; a.v += r[7]; a.days.add(r[0].slice(5).replace('-', '/')); items.set(k, a); });
+        return el('div', { class: 'moneychar' },
+          el('div', { class: 'mhead' }, el('b', { text: (p ? accName(p) + ' ' : C.id.split('/').pop() + ' ') }), el('span', { text: c ? charLabel(c) : (C.cname || '캐릭터 모름') }),
+            el('span', { class: 'right' }, el('b', { text: '💎' + fmtNum(C.v) }), C.ad ? el('span', { class: 'muted', text: ` 아데나 ${C.ad > 0 ? '+' : ''}${shortNum(C.ad)}` }) : null)),
+          items.size ? el('div', { class: 'loot' }, ...[...items.values()].sort((a, b) => b.v - a.v || b.qty - a.qty).map(a =>
+            el('span', { class: 'item g-' + gradeCls(a.grade) + (a.kind === '판매' ? ' sold' : ''), title: `${a.kind} · ${[...a.days].join(', ')}${a.v ? ' · 💎' + fmtNum(a.v) : ''}`,
+              text: `${a.kind === '판매' ? '팔림: ' : ''}${a.name}${a.qty > 1 ? ' ×' + fmtNum(a.qty) : ''}${a.kind === '판매' && a.v ? ' 💎' + fmtNum(a.v) : ''}` }))) : el('div', { class: 'muted', text: '템 기록 없음' }));
+      })));
+    }
+    return blk;
+  }) : [el('div', { class: 'empty', text: '이 기간에 기록이 없어요.' })]));
 }
 
 function renderAccounts() {
@@ -618,20 +1037,39 @@ document.getElementById('accExpand').addEventListener('click', ev => {
   renderAccounts();
 });
 document.getElementById('search').addEventListener('input', () => data && renderPrograms());
-document.querySelectorAll('.seg:not(#accSort):not(#setupSeg) button').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('#winSeg button').forEach(b => b.addEventListener('click', () => {
   progFilter = b.dataset.f;
-  document.querySelectorAll('.seg:not(#accSort):not(#setupSeg) button').forEach(x => x.classList.toggle('on', x === b));
+  document.querySelectorAll('#winSeg button').forEach(x => x.classList.toggle('on', x === b));
   if (data) renderPrograms();
 }));
 document.getElementById('expandAll').addEventListener('click', ev => {
   if (!data) return;
   const pcs = [...new Set(data.programs.map(p => p.pc))];
   const allOpen = pcs.every(pc => openPcs.has(pc));
-  pcs.forEach(pc => allOpen ? openPcs.delete(pc) : openPcs.add(pc));
+  pcs.forEach(pc => { if (allOpen) { openPcs.delete(pc); closedPcs.add(pc); } else { openPcs.add(pc); closedPcs.delete(pc); } });
   ev.target.textContent = allOpen ? '모두 펼치기' : '모두 접기';
   renderPrograms();
 });
 document.getElementById('refresh').addEventListener('click', load);
+function setView(v) {
+  document.body.classList.toggle('simple', v === 'simple');
+  document.querySelectorAll('#viewSeg button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+  try { localStorage.setItem('dashView', v); } catch (e) {}
+  if (data) renderAttention();
+}
+document.querySelectorAll('#viewSeg button').forEach(b => b.addEventListener('click', () => setView(b.dataset.v)));
+setView(/[#&]view=detail/.test(location.hash) ? 'detail' : /[#&]view=simple/.test(location.hash) ? 'simple' : (() => { try { return localStorage.getItem('dashView') || 'simple'; } catch (e) { return 'simple'; } })());
+document.querySelectorAll('#tabs button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#tabs button').forEach(x => x.classList.toggle('on', x === b));
+  document.getElementById('tabStatus').hidden = b.dataset.t !== 'status';
+  document.getElementById('tabMoney').hidden = b.dataset.t !== 'money';
+  history.replaceState(null, '', location.href.replace(/([#&])tab=[^&]*/, '').replace(/#$/, '') + (location.hash ? '&' : '#') + 'tab=' + b.dataset.t);
+}));
+if (/[#&]tab=money/.test(location.hash)) document.querySelector('#tabs button[data-t=money]').click();
+document.querySelectorAll('#moneySeg button').forEach(b => b.addEventListener('click', () => {
+  document.querySelectorAll('#moneySeg button').forEach(x => x.classList.toggle('on', x === b));
+  moneyRange = b.dataset.r; if (data) renderMoney();
+}));
 document.getElementById('todoForm').addEventListener('submit', async ev => {
   ev.preventDefault();
   const input = document.getElementById('todoText');
