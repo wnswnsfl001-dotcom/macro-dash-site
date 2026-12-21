@@ -923,6 +923,8 @@ function pcActions(pc) {
   return el('div', { class: 'actbar detail-only', onclick: ev => ev.stopPropagation() }, el('span', { class: 'k', text: '이 PC:' }),
     armBtn('업데이트 받고 재시작', () => sendCmd({ pc }, 'update')),
     armBtn('프로그램 재시작', () => sendCmd({ pc }, 'restart')),
+    armBtn('창 전부 실행', () => sendCmd({ pc }, 'start')),
+    armBtn('창 전부 종료', () => sendCmd({ pc }, 'stop')),
     ...pend.map(c => el('span', { class: 'cst s-' + c.status, text: `${c.name} ${c.status}` })));
 }
 function winActions(p) {
@@ -931,6 +933,7 @@ function winActions(p) {
   const win = (p.group ? p.group + '조/' : '') + p.inst;
   return el('div', { class: 'actbar detail-only', onclick: ev => ev.stopPropagation() }, el('span', { class: 'k', text: `${accName(p)}:` }),
     el('button', { type: 'button', text: '스샷 요청', onclick: () => sendCmd(t, 'shot') }),
+    p.off || p.quiet ? armBtn('실행', () => sendCmd(t, 'start')) : armBtn('종료', () => sendCmd(t, 'stop')),
     armBtn('LD 창 재시작', () => sendCmd(t, 'ld_restart')),
     /멈춤/.test(p.status) ? armBtn('다시 돌리기', () => sendCmd(t, 'resume')) : armBtn('창 멈춤', () => sendCmd(t, 'pause')),
     sel, armBtn('기능 실행', () => sendCmd(t, 'run', sel.value)),
