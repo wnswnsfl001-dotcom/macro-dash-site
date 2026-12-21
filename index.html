@@ -187,6 +187,12 @@
   #tabMoney .kpis { margin-top: 8px; }
   body.simple .detail-only { display: none !important; }
   .addrow[hidden] { display: none; }
+  #humanCard { border-color: #a78bfa; }
+  #humanCard[hidden] { display: none; }
+  .human { padding: 6px 0; border-top: 1px solid var(--line); }
+  .human:first-child { border-top: none; }
+  .hlist { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .hlist .tag { cursor: pointer; }
   .actbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 2px 0 10px 20px; font-size: 12px; }
   .actbar .k { color: var(--sub); }
   .actbar button, .actbar select { font-size: 12px; padding: 2px 8px; }
@@ -256,6 +262,11 @@
 
 <main id="tabStatus">
   <section class="kpis" id="kpis"></section>
+
+  <section class="card span12" id="humanCard" hidden>
+    <h2>내가 직접 해야 할 일 <span class="count" id="humanCount"></span></h2>
+    <div id="humanList"></div>
+  </section>
 
   <section class="card span12" id="attCard">
     <h2>지금 손봐야 할 것 <span class="count" id="attCount"></span></h2>
@@ -544,6 +555,7 @@ function render() {
        el('div', { class: 'note', text: adenaKnown ? `${progs.filter(p => p.x && p.x.adena != null).length}개 창 합계` : '캐릭터 수치가 오면 보여요' })),
   );
 
+  renderHuman();
   renderAttention();
   renderPrograms();
   renderMoney();
@@ -645,7 +657,7 @@ function alertsOf(p, d) {
   if (Array.isArray(x.empty_slots) && x.empty_slots.length) add('warn', `빈 장비 칸: ${x.empty_slots.slice(0, 4).join(', ')}${x.empty_slots.length > 4 ? ' 외' : ''}`);
   if (x.rings != null && x.rings < 2) add('warn', `방어 반지 ${x.rings}개`);
   if (x.stat_points) add('warn', `남은 스탯 ${x.stat_points}`);
-  (Array.isArray(x.alerts) ? x.alerts : []).forEach(a => a && a.text && !out.some(o => o.text === a.text) && add(a.level === 'bad' ? 'bad' : 'warn', String(a.text)));
+  (Array.isArray(x.alerts) ? x.alerts : []).forEach(a => a && a.text && !isHuman(a) && !out.some(o => o.text === a.text) && add(a.level === 'bad' ? 'bad' : 'warn', String(a.text)));
   // 최근 실패 로그 (같은 창)
   const recent = (d.errors || []).filter(e => e.id.split('/')[0] === p.pc && e.id.split('/').pop() === p.inst && (minutesSince(e.ts, d.now) ?? 999) <= RECENT_ERR_MIN);
   if (recent.length && !out.some(o => o.level === 'bad')) add('warn', `최근 실패: ${recent[0].message}` + (recent.length > 1 ? ` 외 ${recent.length - 1}건` : ''));
@@ -667,6 +679,34 @@ function charLabel(c) { return c.role ? `${c.role} · ${c.name}` : c.name; }
 const sevRank = s => s === 'bad' ? 0 : s === 'warn' ? 1 : s === 'ok' ? 2 : 3;
 
 // 'PC → 손볼 창들'로 묶어서 한 줄씩
+// 사람 손이 필요한 일: 매크로가 alerts에 level:'human'으로 보내거나, device_auth:false, todo_human:['…']
+const HUMAN_RE = /기기 인증|직접 해|선택 상자|수동/;
+function isHuman(a) { return a && (a.level === 'human' || HUMAN_RE.test(String(a.text || ''))); }
+function humanTasks(c) {
+  const out = [];
+  if (c.device_auth === false) out.push('기기 인증 필요 (용옥 구매 불가)');
+  (Array.isArray(c.todo_human) ? c.todo_human : []).forEach(t => t && out.push(String(t)));
+  (Array.isArray(c.alerts) ? c.alerts : []).forEach(a => isHuman(a) && out.push(String(a.text)));
+  return [...new Set(out)];
+}
+function renderHuman() {
+  const byTask = new Map();
+  data.programs.forEach(p => (p.chars || []).forEach(c => humanTasks(c).forEach(t => {
+    if (!byTask.has(t)) byTask.set(t, []);
+    byTask.get(t).push({ p, c });
+  })));
+  const card = document.getElementById('humanCard');
+  card.hidden = !byTask.size;
+  if (!byTask.size) return;
+  const n = [...byTask.values()].reduce((s, l) => s + l.length, 0);
+  document.getElementById('humanCount').textContent = `${byTask.size}가지 · ${n}개 캐릭터`;
+  document.getElementById('humanList').replaceChildren(...[...byTask.entries()].sort((a, b) => b[1].length - a[1].length).map(([t, l]) => {
+    l.sort((a, b) => a.p.pcNo - b.p.pcNo || a.p.inst.localeCompare(b.p.inst, 'ko', { numeric: true }));
+    return el('div', { class: 'human' }, el('div', { class: 'htitle' }, el('b', { text: t }), el('span', { class: 'muted', text: ` ${l.length}개` })),
+      el('div', { class: 'hlist' }, ...l.map(({ p, c }) => el('button', { type: 'button', class: 'tag', title: c.at ? `확인 ${c.at}` : '',
+        text: `${p.pc} · ${accName(p)} ${c.role || c.name}`, onclick: () => jumpTo(p.pc) }))));
+  }));
+}
 function renderAttention() {
   const d = data;
   const byPc = new Map();
