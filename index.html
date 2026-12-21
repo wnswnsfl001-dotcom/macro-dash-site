@@ -189,6 +189,8 @@
   .addrow[hidden] { display: none; }
   .verrow { display: flex; gap: 8px; align-items: flex-start; padding: 3px 0; flex-wrap: wrap; }
   .chip.ok { background: #dcfce7; color: #166534; }
+  tr.rowbad td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
+  #nowTable td { padding: 5px 8px; font-size: 13px; }
   #humanCard { border-color: #a78bfa; }
   #humanCard[hidden] { display: none; }
   .human { padding: 6px 0; border-top: 1px solid var(--line); }
@@ -271,6 +273,14 @@
 
 <main id="tabStatus">
   <section class="kpis" id="kpis"></section>
+
+  <section class="card span12" id="nowCard">
+    <h2>PC별 지금 하는 일 <span class="count" id="nowCount"></span></h2>
+    <div class="scroll"><table id="nowTable">
+      <thead><tr><th>PC</th><th class="num">켜짐</th><th>켜진 캐릭</th><th>Lv</th><th>마지막 위치</th><th>상태</th><th>꺼진 창 (무접속 추정)</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
 
   <section class="card span12" id="verCard">
     <h2>프로그램 버전 <span class="count" id="verCount"></span></h2>
@@ -569,6 +579,7 @@ function render() {
        el('div', { class: 'note', text: adenaKnown ? `${progs.filter(p => p.x && p.x.adena != null).length}개 창 합계` : '캐릭터 수치가 오면 보여요' })),
   );
 
+  renderNow();
   renderVersions();
   renderHuman();
   renderAttention();
@@ -732,6 +743,40 @@ function renderVersions() {
     ...order.map((v, i) => i === 0 ? el('div', { class: 'verrow' }, el('span', { class: 'chip ok', text: `${v} ${vers.get(v).length}대 (최신)` }),
       el('span', { class: 'muted small', text: vers.get(v).length > 12 ? '' : ' ' + vers.get(v).map(x => x.pc).join(', ') })) : row(v, 'warn', vers.get(v))),
     ...(silent.length ? [row(`응답 없음 (${VER_SILENT_MIN}분+)`, 'bad', silent)] : []));
+}
+// PC 한 줄 요약: 켜진 창(보통 육성 중)과 꺼진 창(무접속으로 사냥 중이라고 봄)
+function nowKind(p) {
+  const x = p.x || {};
+  if (x.task) return x.task;
+  if (/원격 조작/.test(p.status)) return p.status;
+  if (/오류|복구|로그인|사망|멈춤|끊김/.test(p.status)) return p.status;
+  if (/이상한 화면/.test(p.message)) return '화면 못 알아봄';
+  return p.status || '켜짐';
+}
+function renderNow() {
+  const by = new Map();
+  data.programs.forEach(p => { if (!by.has(p.pc)) by.set(p.pc, []); by.get(p.pc).push(p); });
+  const rows = [...by.entries()].sort((a, b) => a[1][0].pcNo - b[1][0].pcNo);
+  let onAll = 0;
+  const cnt = arr => { const m = new Map(); arr.forEach(v => v && m.set(v, (m.get(v) || 0) + 1)); return [...m.entries()].sort((a, b) => b[1] - a[1]); };
+  const fmt = (arr, max = 3) => arr.slice(0, max).map(([k, n]) => n > 1 ? `${k} ${n}` : k).join(', ') + (arr.length > max ? ' 외' : '');
+  document.querySelector('#nowTable tbody').replaceChildren(...rows.map(([pc, ps]) => {
+    const on = ps.filter(p => !p.off && !p.quiet), off = ps.filter(p => p.off || p.quiet);
+    onAll += on.length;
+    const who = cnt(on.map(p => `${p.group ? p.group + '조 ' : ''}${(p.x && p.x.role) || p.character}`));
+    const lv = on.map(p => p.x && p.x.level).filter(v => v != null);
+    const kinds = cnt(on.map(nowKind));
+    const bad = on.some(p => p.sev === 'bad');
+    return el('tr', { class: bad ? 'rowbad' : '', onclick: () => jumpTo(pc), style: 'cursor:pointer' },
+      el('td', { text: pc }),
+      el('td', { class: 'num', text: `${on.length}/${ps.length}` }),
+      el('td', { text: fmt(who) || '–' }),
+      el('td', { text: lv.length ? (Math.min(...lv) === Math.max(...lv) ? `${lv[0]}` : `${Math.min(...lv)}~${Math.max(...lv)}`) : '–' }),
+      el('td', { class: 'muted', text: fmt(cnt(on.map(p => p.location)), 2) || '–' }),
+      el('td', null, ...kinds.map(([k, n]) => el('span', { class: 'tag' + (/오류|복구|사망|멈춤|끊김|못 알아봄/.test(k) ? ' en0' : ''), text: n > 1 ? `${k} ${n}` : k }))),
+      el('td', { class: 'muted', text: off.length ? `${off.length}창 · ${fmt(cnt(off.map(p => `${p.group ? p.group + '조 ' : ''}${p.character}`)), 2)} · 마지막 ${fmt(cnt(off.map(p => p.location)), 1)}` : '–' }));
+  }));
+  document.getElementById('nowCount').textContent = `PC ${rows.length}대 · 켜진 창 ${onAll}개`;
 }
 function renderHuman() {
   const byTask = new Map();
