@@ -186,6 +186,13 @@
   .mhead .right { margin-left: auto; }
   #tabMoney .kpis { margin-top: 8px; }
   body.simple .detail-only { display: none !important; }
+  .addrow[hidden] { display: none; }
+  .actbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 2px 0 10px 20px; font-size: 12px; }
+  .actbar .k { color: var(--sub); }
+  .actbar button, .actbar select { font-size: 12px; padding: 2px 8px; }
+  button.arm { background: var(--bad); color: #fff; border-color: var(--bad); }
+  .cst { display: inline-block; padding: 0 6px; border-radius: 5px; font-size: 12px; background: var(--bg); border: 1px solid var(--line); }
+  .cst.s-대기, .cst.s-받음 { color: #1d4ed8; border-color: #93c5fd; } .cst.s-완료 { color: var(--ok); } .cst.s-실패, .cst.s-만료 { color: var(--bad); } .cst.s-취소 { color: var(--sub); }
   .xline { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; align-items: center; font-size: 12px; }
   .xline .k { color: var(--sub); margin-right: 2px; }
   .tag { display: inline-block; padding: 0 6px; border-radius: 5px; background: var(--bg); border: 1px solid var(--line); font-size: 12px; white-space: nowrap; }
@@ -264,6 +271,21 @@
       </span>
     </h2>
     <div id="pcList"></div>
+  </section>
+
+  <section class="card span12 detail-only" id="cmdCard">
+    <h2>PC에 명령 보내기 <span class="count" id="cmdCount"></span>
+      <span class="toolbar" id="cmdAll"></span>
+    </h2>
+    <div id="cmdKeyRow" class="addrow" hidden>
+      <input id="cmdKeyInput" placeholder="명령 키 (처음 한 번만, 이 기기에 저장)" autocomplete="off">
+      <button type="button" id="cmdKeySave">저장</button>
+    </div>
+    <div class="muted small">정해진 명령만 보낼 수 있어요. PC 프로그램이 다음 보고 때(보통 1분 안) 가져가 실행하고 결과를 남겨요. 30분 안에 안 가져가면 만료돼요.</div>
+    <div class="scroll"><table id="cmdTable">
+      <thead><tr><th>시각</th><th>대상</th><th>명령</th><th>상태</th><th>결과</th><th></th></tr></thead>
+      <tbody></tbody>
+    </table></div>
   </section>
 
   <details class="more detail-only" id="moreLogs">
@@ -525,6 +547,7 @@ function render() {
   renderAttention();
   renderPrograms();
   renderMoney();
+  renderCommands();
   renderAccounts();
   document.getElementById('moreLogsSum').textContent =
     `실패 로그 ${d.todayErrors ? '(오늘 ' + d.todayErrors + '건)' : ''} · 스크린샷 ${(d.shots || []).length}장 · 세팅 결과 ${(d.setups || []).length}건`;
@@ -768,7 +791,7 @@ function accRow(p) {
     el('span', { class: 'when', text: ageText(p.ageMin) }));
   if (!open) return row;
   const cs = p.chars && p.chars.length ? p.chars : [Object.assign({ name: p.character || '캐릭터', active: true }, x)];
-  return el('div', null, row, el('div', { class: 'charcards' }, ...cs.map(c => charCard(p, c))));
+  return el('div', null, row, el('div', { class: 'charcards' }, ...cs.map(c => charCard(p, c))), winActions(p));
 }
 
 function renderPrograms() {
@@ -810,11 +833,87 @@ function renderPrograms() {
         loot.length ? el('span', { class: 'muted detail-only', text: `템 ${v ? '💎' + fmtNum(v) : loot.length + '종'}${rare ? ' · 희귀+ ' + rare : ''}` }) : null,
         el('span', { class: 'muted', text: latest === Infinity ? '–' : ageText(latest) })));
     const block = el('div', { class: 'pcblock' + (open ? ' open' : ''), 'data-pc': pc }, head);
-    if (open) block.append(el('div', { class: 'accs' }, ...ps.map(accRow)));
+    if (open) block.append(pcActions(pc), el('div', { class: 'accs' }, ...ps.map(accRow)));
     return block;
   });
   document.getElementById('pcList').replaceChildren(...(blocks.length ? blocks :
     [el('div', { class: 'empty', text: all.length ? '조건에 맞는 창이 없어요.' : '아직 보고한 프로그램이 없어요.' })]));
+}
+
+/* ───────── PC에 명령 보내기 ───────── */
+function cmdKey() { try { return localStorage.getItem('cmdKey') || ''; } catch (e) { return ''; } }
+// 두 번 눌러야 실행 (실수 방지)
+function armBtn(label, fn) {
+  const b = el('button', { type: 'button', text: label });
+  b.addEventListener('click', ev => {
+    ev.stopPropagation();
+    if (!b.classList.contains('arm')) {
+      b.classList.add('arm'); b.textContent = '한 번 더 누르면 보냄';
+      clearTimeout(b._t); b._t = setTimeout(() => { b.classList.remove('arm'); b.textContent = label; }, 4000);
+      return;
+    }
+    clearTimeout(b._t); b.classList.remove('arm'); b.textContent = label; fn();
+  });
+  return b;
+}
+async function sendCmd(target, cmd, arg) {
+  const key = cmdKey();
+  if (!key) { document.body.classList.remove('simple'); setView('detail'); document.getElementById('cmdKeyRow').hidden = false;
+    document.getElementById('cmdCard').scrollIntoView({ behavior: 'smooth' }); toast('명령 키를 먼저 넣어 주세요'); return; }
+  try { const r = await call('addCommand', key, target, cmd, arg); toast(`보냈어요 (${r && r.count || 1}대)`); load(); }
+  catch (e) { toast('못 보냄: ' + (e && e.message || e)); }
+}
+function pendingFor(pc, win) {
+  return (data.commands || []).filter(c => c.pc === pc && (win == null || c.win === win) && /대기|받음/.test(c.status));
+}
+function pcActions(pc) {
+  const pend = pendingFor(pc, '');
+  return el('div', { class: 'actbar detail-only', onclick: ev => ev.stopPropagation() }, el('span', { class: 'k', text: '이 PC:' }),
+    armBtn('업데이트 받고 재시작', () => sendCmd({ pc }, 'update')),
+    armBtn('프로그램 재시작', () => sendCmd({ pc }, 'restart')),
+    ...pend.map(c => el('span', { class: 'cst s-' + c.status, text: `${c.name} ${c.status}` })));
+}
+function winActions(p) {
+  const t = { pc: p.pc, group: p.group, inst: p.inst, character: p.character };
+  const sel = el('select', null, ...(data.runTasks || []).map(x => el('option', { value: x, text: x })));
+  const win = (p.group ? p.group + '조/' : '') + p.inst;
+  return el('div', { class: 'actbar detail-only', onclick: ev => ev.stopPropagation() }, el('span', { class: 'k', text: `${accName(p)}:` }),
+    el('button', { type: 'button', text: '스샷 요청', onclick: () => sendCmd(t, 'shot') }),
+    armBtn('LD 창 재시작', () => sendCmd(t, 'ld_restart')),
+    /멈춤/.test(p.status) ? armBtn('다시 돌리기', () => sendCmd(t, 'resume')) : armBtn('창 멈춤', () => sendCmd(t, 'pause')),
+    sel, armBtn('기능 실행', () => sendCmd(t, 'run', sel.value)),
+    /원격 조작/.test(p.status) ? armBtn('원격 조작 끝', () => sendCmd(t, 'hand_end')) : armBtn('원격 조작 시작', () => sendCmd(t, 'hand_start')),
+    ...pendingFor(p.pc, win).map(c => el('span', { class: 'cst s-' + c.status, text: `${c.name}${c.arg ? ' ' + c.arg : ''} ${c.status}` })));
+}
+const STEP_TXT = { back: '뒤로', home: '홈', enter: '엔터', esc: 'ESC', tab: '탭키', space: '스페이스', del: '지우기' };
+function cmdArgText(c) {
+  if (c.cmd !== 'hand') return c.arg;
+  try { return JSON.parse(c.arg).steps.map(s => s.op === 'tap' ? `탭 ${s.x},${s.y}` : s.op === 'swipe' ? `밀기 ${s.x1},${s.y1}→${s.x2},${s.y2}`
+    : s.op === 'key' ? STEP_TXT[s.key] || s.key : s.op === 'text' ? `입력 "${s.text}"` : s.op === 'wait' ? `${s.ms}ms 대기` : '캡처').join(' → '); }
+  catch (e) { return c.arg; }
+}
+function renderCommands() {
+  const cs = data.commands || [];
+  const pend = cs.filter(c => /대기|받음/.test(c.status)).length;
+  document.getElementById('cmdCount').textContent = pend ? `진행 중 ${pend}` : `최근 ${cs.length}건`;
+  document.getElementById('cmdKeyRow').hidden = !!cmdKey();
+  document.getElementById('cmdAll').replaceChildren(
+    armBtn('모든 PC 업데이트 받고 재시작', () => sendCmd({ pc: 'ALL' }, 'update')),
+    armBtn('모든 PC 프로그램 재시작', () => sendCmd({ pc: 'ALL' }, 'restart')),
+    cmdKey() ? el('button', { type: 'button', text: '키 지우기', onclick: () => { try { localStorage.removeItem('cmdKey'); } catch (e) {} renderCommands(); } }) : null);
+  document.querySelector('#cmdTable tbody').replaceChildren(...(cs.length ? cs.slice(0, 40).map(c => el('tr', null,
+    el('td', { class: 'muted', text: c.ts.slice(5) }),
+    el('td', { text: c.pc + (c.win ? ' ' + c.win : '') + (c.character ? ' · ' + c.character : '') }),
+    el('td', { text: c.name + (c.arg ? ' · ' + cmdArgText(c) : '') }),
+    el('td', null, el('span', { class: 'cst s-' + c.status, text: c.status })),
+    el('td', { class: 'muted' }, (c.result || (c.got ? `받음 ${c.got.slice(11)}` : '')).replace(/\s*\[shot:[^\]]+\]/, ''),
+      /\[shot:([^\]]+)\]/.test(c.result) ? el('button', { type: 'button', class: 'mini', text: '캡처 보기', onclick: () => {
+        document.getElementById('moreLogs').open = true;
+        showShot({ id: /\[shot:([^\]]+)\]/.exec(c.result)[1], win: c.pc + '/' + c.win, name: c.name });
+        document.getElementById('shotView').scrollIntoView({ behavior: 'smooth' }); } }) : null),
+    el('td', null, c.status === '대기' && cmdKey() ? el('button', { type: 'button', text: '취소', onclick: async () => {
+      try { await call('cancelCommand', cmdKey(), c.id); toast('취소했어요'); load(); } catch (e) { toast('취소 실패: ' + (e && e.message || e)); } } }) : null),
+  )) : [el('tr', null, el('td', { colspan: 6, class: 'empty', text: '보낸 명령이 없어요.' }))]));
 }
 
 /* ───────── 수익 탭: 전체 → PC → 캐릭터 → 템, 날짜별 ───────── */
@@ -1051,6 +1150,11 @@ document.getElementById('expandAll').addEventListener('click', ev => {
   renderPrograms();
 });
 document.getElementById('refresh').addEventListener('click', load);
+document.getElementById('cmdKeySave').addEventListener('click', () => {
+  const v = document.getElementById('cmdKeyInput').value.trim(); if (!v) return;
+  try { localStorage.setItem('cmdKey', v); } catch (e) {}
+  document.getElementById('cmdKeyInput').value = ''; toast('명령 키를 저장했어요'); if (data) renderCommands();
+});
 function setView(v) {
   document.body.classList.toggle('simple', v === 'simple');
   document.querySelectorAll('#viewSeg button').forEach(x => x.classList.toggle('on', x.dataset.v === v));
