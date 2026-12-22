@@ -562,7 +562,9 @@ function sparkline(points) {
 function render() {
   const d = data;
   document.getElementById('updated').textContent =
-    `${d.today} (${d.weekday}) · ${d.now} 기준 · 30초마다 자동 새로고침`;
+    `${d.today} (${d.weekday}) · ${d.now} 기준 · 30초마다 자동 새로고침` +
+    (d.maint && d.maint.active ? ` · ⚠ 게임 서버 점검 중 (${d.maint.from.slice(11)}~${d.maint.to.slice(11)} + 20분): 끊김·실패는 매크로 오류로 안 셈` :
+     d.maint && d.maint.next ? ` · 다음 서버 점검 ${d.maint.next.slice(5)}` : '');
 
   // 요약 (손볼 것 / 돌아가는 창 / 다이아 / 아데나)
   const progs = d.programs;
@@ -688,7 +690,10 @@ function alertsOf(p, d) {
   const add = (level, text) => out.push({ level, text });
   if (p.stale) add('bad', p.ageMin == null ? '보고 없음' : `응답없음 ${ageText(p.ageMin)}`);
   if (/사망/.test(p.status)) add('bad', '사망');
-  else if (!p.off && /오류|실패|게임 꺼짐|튕김|멈춤|끊김/.test(p.status)) add('bad', p.status);
+  else if (!p.off && /오류|실패|게임 꺼짐|튕김|멈춤|끊김/.test(p.status)) {
+    if (d.maint && d.maint.active) add('warn', `서버 점검 중: ${p.status} (매크로 오류 아님)`);
+    else add('bad', p.status);
+  }
   if (p.deaths && !/사망/.test(p.status)) add('warn', `오늘 사망 ${p.deaths}회`);
   if (p.noGame) add('warn', `켜짐으로 나오지만 게임 화면 정보가 ${p.xAgeMin == null ? '한 번도 안 옴' : ageText(p.xAgeMin) + ' 동안 안 옴'} (게임이 안 떠 있을 수 있음)`);
   if (p.x && p.x.ld && typeof p.x.ld === 'object' && !p.x.ld.ok) add('warn', ldText(p.x.ld).text);
@@ -714,7 +719,7 @@ function alertsOf(p, d) {
   if (x.stat_points) add('warn', `남은 스탯 ${x.stat_points}`);
   (Array.isArray(x.alerts) ? x.alerts : []).forEach(a => a && a.text && !isHuman(a) && !out.some(o => o.text === a.text) && add(a.level === 'bad' ? 'bad' : 'warn', String(a.text)));
   // 최근 실패 로그 (같은 창)
-  const recent = (d.errors || []).filter(e => e.id.split('/')[0] === p.pc && e.id.split('/').pop() === p.inst && (minutesSince(e.ts, d.now) ?? 999) <= RECENT_ERR_MIN);
+  const recent = (d.errors || []).filter(e => !e.maint && e.id.split('/')[0] === p.pc && e.id.split('/').pop() === p.inst && (minutesSince(e.ts, d.now) ?? 999) <= RECENT_ERR_MIN);
   if (recent.length && !out.some(o => o.level === 'bad')) add('warn', `최근 실패: ${recent[0].message}` + (recent.length > 1 ? ` 외 ${recent.length - 1}건` : ''));
   return out;
 }
@@ -1335,7 +1340,8 @@ async function showShot(x) {
 function renderErrors() {
   const f = document.getElementById('errFilter').value;
   const list = data.errors.filter(e => !f || e.id === f);
-  document.getElementById('errCount').textContent = `${list.length}건`;
+  const nm = list.filter(e => e.maint).length;
+  document.getElementById('errCount').textContent = `${list.length - nm}건` + (nm ? ` · 서버 점검 시간 ${nm}건 따로` : '');
   const tb = document.querySelector('#errTable tbody');
   const rows = [];
   list.forEach((e, i) => {
@@ -1346,7 +1352,7 @@ function renderErrors() {
       el('td', { class: 'muted', text: e.ts.slice(5) }),
       el('td', { text: e.id }),
       el('td', { text: e.stage || '–' }),
-      el('td', null, e.message, e.version ? el('span', { class: 'muted', text: '  v' + e.version }) : null, e.detail ? (open ? ' ▴' : ' ▾') : null),
+      el('td', { class: e.maint ? 'muted' : null }, e.maint ? el('span', { class: 'tag', text: '서버 점검' }) : null, e.maint ? ' ' : null, e.message, e.version ? el('span', { class: 'muted', text: '  v' + e.version }) : null, e.detail ? (open ? ' ▴' : ' ▾') : null),
     ));
     if (open) rows.push(el('tr', { class: 'err-detail' }, el('td', { colspan: 4, text: e.detail })));
   });
