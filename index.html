@@ -563,7 +563,7 @@ function render() {
   const d = data;
   document.getElementById('updated').textContent =
     `${d.today} (${d.weekday}) · ${d.now} 기준 · 30초마다 자동 새로고침` +
-    (d.maint && d.maint.active ? ` · ⚠ 게임 서버 점검 중 (${d.maint.from.slice(11)}~${d.maint.to.slice(11)} + 20분): 끊김·실패는 매크로 오류로 안 셈` :
+    (d.maint && d.maint.active ? ` · ⚠ 게임 서버 점검 중 (${d.maint.from.slice(11)}~${d.maint.to.slice(11)}): 끊김·실패는 매크로 오류로 안 셈` :
      d.maint && d.maint.next ? ` · 다음 서버 점검 ${d.maint.next.slice(5)}` : '');
 
   // 요약 (손볼 것 / 돌아가는 창 / 다이아 / 아데나)
