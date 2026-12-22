@@ -231,7 +231,7 @@
   #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
            padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: .92; }
-.oclines div{white-space:nowrap}.oclines .bad{color:var(--bad,#c0392b);font-weight:600}.offf{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
+.oclines div{white-space:nowrap}.oclines .unk{color:var(--idle);font-style:italic}.tag.unk{opacity:.6}.tag.warnt{color:var(--warn,#b45309);border-color:currentColor}.oclines .bad{color:var(--bad,#c0392b);font-weight:600}.offf{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -477,9 +477,27 @@ function call(fn, ...args) {
     body: JSON.stringify({ view: VIEW_KEY, action: fn, args }) }).then(j => j.result);
 }
 
+// 켜짐(접속)으로 적혀 있어도 게임 화면 정보(레벨·HP·화면)가 10분 넘게 안 오면 실제로는 게임이 안 떠 있을 수 있음
+const NOGAME_MIN = 10;
+function markNoGame(d) {
+  d.programs = (d.programs || []).filter(p => !/[<>]/.test(p.id));   // 매크로 버그로 생긴 이상한 창 이름 줄은 숨김
+  (d.programs || []).forEach(p => {
+    if (p.off || p.quiet || p.stale || p.ageMin == null || p.ageMin > 15) return;
+    if (/원격 조작|로그인|복구|재시작/.test(p.status || '')) return;
+    if (p.xAgeMin == null || p.xAgeMin > NOGAME_MIN) { p.noGame = true; p.statusRaw = p.status; p.status = '게임 화면 정보 없음'; }
+  });
+}
+// LD 창 사양 (매크로 hud.ld): 맞음 / 안 맞음 / 못 읽음 / 아직 모름(안 보내는 버전)
+function ldText(ld) {
+  if (!ld || typeof ld !== 'object') return { cls: 'unk', text: 'LD 사양: 아직 모름' };
+  if (ld.err) return { cls: 'warn', text: `LD 사양 못 읽음: ${ld.err}` };
+  const spec = `${ld.cpu ?? '?'}코어 ${ld.mem != null ? Math.round(ld.mem / 1024 * 10) / 10 + 'GB' : '?'} ${ld.fps ?? '?'}프레임`;
+  return ld.ok ? { cls: 'ok', text: `LD ${spec}` } : { cls: 'warn', text: `LD ${spec} → ${ld.want || '맞춰야 함'}${ld.next ? ' (' + ld.next + ')' : ''}` };
+}
 async function load() {
   try {
     data = await call('getData');
+    markNoGame(data);
     render();
   } catch (e) {
     document.getElementById('updated').textContent = '불러오기 실패: ' + (e && e.message || e);
@@ -494,7 +512,7 @@ function statusBadge(p) {
   if (/사냥|이동|진행|실행|정비|스케줄/.test(s)) cls = 'b-ok';
   if (/대기|무접속|마을/.test(s)) cls = 'b-idle';
   if (/사망|오류|실패|꺼짐|튕김|멈춤/.test(s)) cls = 'b-bad';
-  if (/복구|재시작|경고/.test(s)) cls = 'b-warn';
+  if (/복구|재시작|경고|게임 화면 정보 없음/.test(s)) cls = 'b-warn';
   return el('span', { class: 'badge ' + cls, text: s });
 }
 
@@ -671,6 +689,8 @@ function alertsOf(p, d) {
   if (/사망/.test(p.status)) add('bad', '사망');
   else if (!p.off && /오류|실패|게임 꺼짐|튕김|멈춤|끊김/.test(p.status)) add('bad', p.status);
   if (p.deaths && !/사망/.test(p.status)) add('warn', `오늘 사망 ${p.deaths}회`);
+  if (p.noGame) add('warn', `켜짐으로 나오지만 게임 화면 정보가 ${p.xAgeMin == null ? '한 번도 안 옴' : ageText(p.xAgeMin) + ' 동안 안 옴'} (게임이 안 떠 있을 수 있음)`);
+  if (p.x && p.x.ld && typeof p.x.ld === 'object' && !p.x.ld.ok) add('warn', ldText(p.x.ld).text);
   const x = p.x || {};
   const fresh = p.xAgeMin != null && p.xAgeMin <= STAT_FRESH_MIN && !p.off && !p.quiet;
   if (fresh) {
@@ -750,7 +770,7 @@ function nowKind(p) {
   const x = p.x || {};
   if (x.task) return x.task;
   if (/원격 조작/.test(p.status)) return p.status;
-  if (/오류|복구|로그인|사망|멈춤|끊김/.test(p.status)) return p.status;
+  if (/오류|복구|로그인|사망|멈춤|끊김|게임 화면 정보 없음/.test(p.status)) return p.status;
   if (/이상한 화면/.test(p.message)) return '화면 못 알아봄';
   return p.status || '켜짐';
 }
@@ -880,6 +900,7 @@ function charCard(p, c) {
 // 자세히: 시간제 던전 남은 시간, 조각·기운, 장비 강화 상태
 function extraLines(c) {
   const out = [];
+  { const l = ldText(c.ld); out.push(el('div', { class: 'xline detail-only' }, el('span', { class: 'tag ' + (l.cls === 'ok' ? 'left' : l.cls === 'warn' ? 'warnt' : 'unk'), text: l.text }))); }
   const dg = c.dungeons && typeof c.dungeons === 'object' ? Object.entries(c.dungeons) : [];
   if (dg.length) out.push(el('div', { class: 'xline detail-only' }, el('span', { class: 'k', text: '던전 시간' }),
     ...dg.map(([n, v]) => { const [left, max] = Array.isArray(v) ? v : [v, null];
@@ -1026,7 +1047,7 @@ function resultCell(c) {
   const txt = (c.result || (c.got ? `받음 ${c.got.slice(11)}` : '')).replace(/\s*\[shot:[^\]]+\]/, '');
   if (c.cmd !== 'offline_check' || !c.result) return txt;
   const parts = txt.split(/\s*(?:\n|\s\/\s|;)\s*/).filter(Boolean);
-  return el('div', { class: 'oclines' }, ...parts.map(x => el('div', { class: /끊|실패|없음|마을|안 됨|못/.test(x) ? 'bad' : '', text: x })));
+  return el('div', { class: 'oclines' }, ...parts.map(x => el('div', { class: /확인 못 함/.test(x) ? 'unk' : /끊|실패|없음|마을|안 됨|못/.test(x) ? 'bad' : '', text: x })));
 }
 function winActions(p) {
   const t = { pc: p.pc, group: p.group, inst: p.inst, character: p.character };
