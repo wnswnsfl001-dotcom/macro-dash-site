@@ -701,6 +701,12 @@ function alertsOf(p, d) {
     if (hp && hp[0] / hp[1] < 0.3) add('bad', `HP ${Math.round(hp[0] / hp[1] * 100)}%`);
     if (mp && mp[0] === 0) add('warn', 'MP 0');
     if (x.adena != null && x.adena < 3000000) add('warn', `아데나 ${shortNum(x.adena)} (300만 미만)`);
+  }
+  if (x.adenaDrop && x.adenaDrop.from != null) {
+    const a = x.adenaDrop;
+    add('bad', `아데나 급감 ${shortNum(a.from)} → ${shortNum(a.to)} (${String(a.fromAt).slice(11)}~${String(a.at).slice(11)})${a.misread ? ' · 자릿수 잘못 읽음일 수 있음' : ''}`);
+  }
+  if (fresh) {
     if (x.weight != null && x.weight >= 80) add(x.weight >= 90 ? 'bad' : 'warn', `무게 ${x.weight}%`);
   }
   if (Array.isArray(x.empty_slots) && x.empty_slots.length) add('warn', `빈 장비 칸: ${x.empty_slots.slice(0, 4).join(', ')}${x.empty_slots.length > 4 ? ' 외' : ''}`);
@@ -914,6 +920,13 @@ function extraLines(c) {
   const out = [];
   (stepsLine(c) || []).forEach(l => out.push(l));
   { const l = ldText(c.ld); out.push(el('div', { class: 'xline detail-only' }, el('span', { class: 'tag ' + (l.cls === 'ok' ? 'left' : l.cls === 'warn' ? 'warnt' : 'unk'), text: l.text }))); }
+  if (Array.isArray(c.ah) && c.ah.length > 1) {
+    const hm = ms => { const d = new Date(ms + 9 * 3600e3); return String(d.getUTCHours()).padStart(2, '0') + ':' + String(d.getUTCMinutes()).padStart(2, '0'); };
+    const pts = c.ah.slice(-8);
+    out.push(el('div', { class: 'xline detail-only' }, el('span', { class: 'k', text: '아데나 흐름' }),
+      ...pts.map((e, i) => { const drop = i > 0 && pts[i - 1][1] - e[1] > 3000000;
+        return el('span', { class: 'tag' + (drop ? ' warnt' : ''), text: `${hm(e[0])} ${shortNum(e[1])}` }); })));
+  }
   const dg = c.dungeons && typeof c.dungeons === 'object' ? Object.entries(c.dungeons) : [];
   if (dg.length) out.push(el('div', { class: 'xline detail-only' }, el('span', { class: 'k', text: '던전 시간' }),
     ...dg.map(([n, v]) => { const [left, max] = Array.isArray(v) ? v : [v, null];
