@@ -231,6 +231,7 @@
   #toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg);
            padding: 8px 14px; border-radius: 8px; font-size: 13px; opacity: 0; transition: opacity .2s; pointer-events: none; }
   #toast.show { opacity: .92; }
+.tag.stok{color:var(--ok);border-color:currentColor}.tag.stskip{color:var(--idle);border-style:dashed}.tag.stfail{color:var(--bad);border-color:currentColor;font-weight:600}
 .oclines div{white-space:nowrap}.oclines .unk{color:var(--idle);font-style:italic}.tag.unk{opacity:.6}.tag.warnt{color:var(--warn,#b45309);border-color:currentColor}.oclines .bad{color:var(--bad,#c0392b);font-weight:600}.offf{display:inline-flex;gap:4px;align-items:center;flex-wrap:wrap}
 </style>
 </head>
@@ -691,6 +692,7 @@ function alertsOf(p, d) {
   if (p.deaths && !/사망/.test(p.status)) add('warn', `오늘 사망 ${p.deaths}회`);
   if (p.noGame) add('warn', `켜짐으로 나오지만 게임 화면 정보가 ${p.xAgeMin == null ? '한 번도 안 옴' : ageText(p.xAgeMin) + ' 동안 안 옴'} (게임이 안 떠 있을 수 있음)`);
   if (p.x && p.x.ld && typeof p.x.ld === 'object' && !p.x.ld.ok) add('warn', ldText(p.x.ld).text);
+  (p.x && Array.isArray(p.x.steps) ? p.x.steps : []).filter(x => x && x.r === '실패').forEach(x => add('warn', `${x.f || ''} ${x.s} 실패${x.why ? ': ' + x.why : ''}`.trim()));
   const x = p.x || {};
   const fresh = p.xAgeMin != null && p.xAgeMin <= STAT_FRESH_MIN && !p.off && !p.quiet;
   if (fresh) {
@@ -898,8 +900,19 @@ function charCard(p, c) {
       loot.length > 6 ? el('span', { class: 'muted', text: ` 외 ${loot.length - 6}종` }) : null) : null);
 }
 // 자세히: 시간제 던전 남은 시간, 조각·기운, 장비 강화 상태
+// 단계별 결과 (스펙업 등): 했음 / 건너뜀(이유) / 실패(이유)
+function stepsLine(c) {
+  const st = Array.isArray(c.steps) ? c.steps.filter(x => x && x.s) : [];
+  if (!st.length) return null;
+  const byF = new Map(); st.forEach(x => { const f = x.f || '단계'; if (!byF.has(f)) byF.set(f, []); byF.get(f).push(x); });
+  return [...byF].map(([f, xs]) => el('div', { class: 'xline' }, el('span', { class: 'k', text: f }),
+    ...xs.map(x => { const k = x.r === '실패' ? 'stfail' : x.r === '건너뜀' ? 'stskip' : 'stok';
+      const txt = `${x.s}${x.r === '했음' ? (x.n != null ? ' ' + x.n + '개' : ' ✓') : x.r === '건너뜀' ? ' 건너뜀' : ' 실패'}${x.why && x.r !== '했음' ? ': ' + x.why : ''}`;
+      return el('span', { class: 'tag ' + k, title: (x.t ? x.t + ' ' : '') + (x.why || ''), text: txt }); })));
+}
 function extraLines(c) {
   const out = [];
+  (stepsLine(c) || []).forEach(l => out.push(l));
   { const l = ldText(c.ld); out.push(el('div', { class: 'xline detail-only' }, el('span', { class: 'tag ' + (l.cls === 'ok' ? 'left' : l.cls === 'warn' ? 'warnt' : 'unk'), text: l.text }))); }
   const dg = c.dungeons && typeof c.dungeons === 'object' ? Object.entries(c.dungeons) : [];
   if (dg.length) out.push(el('div', { class: 'xline detail-only' }, el('span', { class: 'k', text: '던전 시간' }),
@@ -1277,7 +1290,9 @@ function fmtSec(s) {
 
 function renderSetups() {
   const f = document.getElementById('setupFilter').value;
-  const all = data.setups || [];
+  // 단계별 결과(steps)를 보내는 창은 창별 칸에 이미 보이므로 '스펙업/…' 줄은 여기서 뺌
+  const hasSteps = new Set(data.programs.filter(p => (p.chars || []).some(c => Array.isArray(c.steps) && c.steps.length)).map(p => p.id));
+  const all = (data.setups || []).filter(x => !(/^스펙업\//.test(x.task) && hasSteps.has(x.id)));
   const list = all.filter(x => (!f || x.id === f) && (setupFilter !== 'fail' || !x.ok));
   const fails = all.filter(x => !x.ok && x.ts.indexOf(data.today) === 0).length;
   document.getElementById('setupCount').textContent = `${list.length}건` + (fails ? ` · 오늘 실패 ${fails}` : '');
@@ -1285,7 +1300,7 @@ function renderSetups() {
     el('td', { class: 'muted', text: x.ts.slice(5) }),
     el('td', { text: x.id }),
     el('td', { text: x.task }),
-    el('td', null, el('span', { class: 'badge ' + (x.ok ? 'b-ok' : 'b-bad'), text: x.ok ? '성공' : '실패' })),
+    el('td', null, el('span', { class: 'badge ' + (/^건너뜀/.test(x.note) ? 'b-idle' : x.ok ? 'b-ok' : 'b-bad'), text: /^건너뜀/.test(x.note) ? '건너뜀' : x.ok ? '성공' : '실패' })),
     el('td', { class: 'num', text: fmtSec(x.seconds) }),
     el('td', { class: 'muted', text: x.note || '' }),
   )) : [el('tr', null, el('td', { colspan: 6, class: 'empty', text: '세팅 결과가 없어요.' }))]));
