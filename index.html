@@ -484,8 +484,9 @@ function markNoGame(d) {
   d.programs = (d.programs || []).filter(p => !/[<>]/.test(p.id));   // 매크로 버그로 생긴 이상한 창 이름 줄은 숨김
   (d.programs || []).forEach(p => {
     if (p.off || p.quiet || p.stale || p.ageMin == null || p.ageMin > 15) return;
-    if (/원격 조작|로그인|복구|재시작/.test(p.status || '')) return;
-    if (p.xAgeMin == null || p.xAgeMin > NOGAME_MIN) { p.noGame = true; p.statusRaw = p.status; p.status = '게임 화면 정보 없음'; }
+    // 로그인·복구 중엔 화면 정보가 잠깐 끊길 수 있어 30분까지 기다림 (그 뒤엔 멈춘 것으로)
+    const lim = /원격 조작|로그인|복구|재시작/.test(p.status || '') ? 30 : NOGAME_MIN;
+    if (p.xAgeMin == null || p.xAgeMin > lim) { p.noGame = true; p.statusRaw = p.status; p.status = '게임 화면 정보 없음'; }
   });
 }
 // LD 창 사양 (매크로 hud.ld): 맞음 / 안 맞음 / 못 읽음 / 아직 모름(안 보내는 버전)
@@ -695,7 +696,7 @@ function alertsOf(p, d) {
     else add('bad', p.status);
   }
   if (p.deaths && !/사망/.test(p.status)) add('warn', `오늘 사망 ${p.deaths}회`);
-  if (p.noGame) add('warn', `켜짐으로 나오지만 게임 화면 정보가 ${p.xAgeMin == null ? '한 번도 안 옴' : ageText(p.xAgeMin) + ' 동안 안 옴'} (게임이 안 떠 있을 수 있음)`);
+  if (p.noGame) add(p.xAgeMin == null || p.xAgeMin > 60 ? 'bad' : 'warn', `게임 화면 보고 없음 ${p.xAgeMin == null ? '(한 번도 안 옴)' : ageText(p.xAgeMin) + '째'} · 상태 '${p.statusRaw || ''}'는 그 전 값 (매크로가 꺼졌거나 화면에서 멈췄을 수 있음)`);
   if (p.x && p.x.ld && typeof p.x.ld === 'object' && !p.x.ld.ok) add('warn', ldText(p.x.ld).text);
   (p.x && Array.isArray(p.x.steps) ? p.x.steps : []).filter(x => x && x.r === '실패').forEach(x => add('warn', `${x.f || ''} ${x.s} 실패${x.why ? ': ' + x.why : ''}`.trim()));
   const x = p.x || {};
