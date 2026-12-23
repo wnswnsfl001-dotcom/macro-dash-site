@@ -599,7 +599,7 @@ function render() {
        el('div', { class: 'note', text: `최근 7일 · PC당 ${signed(Math.round(avgAll / Math.max(1, pcCount)))}` })),
     el('div', { class: 'kpi detail-only' }, el('div', { class: 'label', text: '총 아데나' }),
        el('div', { class: 'value', text: adenaKnown ? shortNum(adena) : '–' }),
-       el('div', { class: 'note', text: adenaKnown ? `${progs.filter(p => p.x && p.x.adena != null).length}개 창 합계` : '캐릭터 수치가 오면 보여요' })),
+       el('div', { class: 'note', text: adenaKnown ? `${progs.filter(p => p.x && p.x.adena != null).length}개 창 합계` + (() => { const n = progs.reduce((s, p) => s + (p.chars || []).filter(c => c.adenaSuspect).length, 0); return n ? ` · 확인 필요 ${n}캐릭(직전 값으로 셈)` : ''; })() : '캐릭터 수치가 오면 보여요' })),
   );
 
   renderNow();
@@ -890,7 +890,8 @@ function charCard(p, c) {
   if (c.exp != null) stats.push(el('span', { class: 'k', text: '경험' }), meter('ex', c.exp, 100, `${Number(c.exp).toFixed(1)}%`));
   const nums = [];
   if (c.potion != null) nums.push(el('span', { class: c.potion === 0 ? 'down' : '', text: `물약 ${fmtNum(c.potion)}` }));
-  if (c.adena != null) nums.push(el('span', { text: `아데나 ${shortNum(c.adena)}` }, c.adenaToday ? el('span', { class: c.adenaToday > 0 ? 'up' : 'down', text: ` (오늘 ${c.adenaToday > 0 ? '+' : ''}${shortNum(c.adenaToday)})` }) : null));
+  if (c.adena != null) nums.push(el('span', { text: `아데나 ${shortNum(c.adena)}` }, c.adenaToday ? el('span', { class: c.adenaToday > 0 ? 'up' : 'down', text: ` (오늘 ${c.adenaToday > 0 ? '+' : ''}${shortNum(c.adenaToday)})` }) : null,
+    c.adenaSuspect ? el('span', { class: 'tag warnt', title: '갑자기 크게 바뀐 값을 한 번만 읽음. 다음에 같은 값이 읽히면 정상으로 받음', text: `확인 필요: ${String(c.adenaSuspect.at).slice(11)}에 ${shortNum(c.adenaSuspect.to)} 읽음 (합계엔 직전 값)` }) : null));
   if (c.ac != null) nums.push(el('span', { class: 'muted', text: `AC ${c.ac}` }));
   if (c.atk != null) nums.push(el('span', { class: 'muted', text: `공격 ${c.atk}` }));
   const live = c.active && !p.off && !p.quiet;
