@@ -1183,8 +1183,9 @@ function renderMoney() {
   const gain = loot.filter(r => r[5] === '획득'), sold = loot.filter(r => r[5] === '판매');
   const dia = (d.diaDaily || []).filter(r => set.has(r[0]));
   const earn = (d.earn || []).filter(r => set.has(r[0]));
+  const earnBad = (d.earnSuspect || []).filter(r => set.has(r[0]));
   // 오늘 아데나는 캐릭터 수치에서
-  if (set.has(d.today)) d.programs.forEach(p => (p.chars || []).forEach(c => { if (c.adenaToday != null) earn.push([d.today, p.id, c.name, c.adenaToday]); }));
+  if (set.has(d.today)) d.programs.forEach(p => (p.chars || []).forEach(c => { if (c.adenaToday != null) (Math.abs(c.adenaToday) > 1e9 || (c.adena || 0) >= 2e9 ? earnBad : earn).push([d.today, p.id, c.name, c.adenaToday]); }));
   const sum = (rows, i) => rows.reduce((s, r) => s + (Number(r[i]) || 0), 0);
   const label = { today: '오늘', yday: '어제', 7: '최근 7일', 14: '최근 14일' }[moneyRange];
   document.getElementById('moneyKpis').replaceChildren(
@@ -1195,7 +1196,8 @@ function renderMoney() {
     el('div', { class: 'kpi' }, el('div', { class: 'label', text: '다이아 증감' }), el('div', { class: 'value', text: signed(sum(dia, 2)) }),
        el('div', { class: 'note', text: `하루 평균 ${signed(Math.round(sum(dia, 2) / days.length))}` })),
     el('div', { class: 'kpi' }, el('div', { class: 'label', text: '아데나 증감' }), el('div', { class: 'value', text: (sum(earn, 3) > 0 ? '+' : '') + shortNum(sum(earn, 3)) }),
-       el('div', { class: 'note', text: `${earn.length}개 캐릭터 기록` })));
+       el('div', { class: 'note', title: earnBad.map(r => `${r[0]} ${r[1]} ${r[2]} ${r[3] > 0 ? '+' : ''}${shortNum(r[3])}`).join('\n') || null,
+         text: `${earn.length}개 캐릭터 기록` + (earnBad.length ? ` · 확인 필요 ${earnBad.length}줄 (뭉개진 값, 합계에서 뺌)` : '') })));
 
   // 날짜별 막대 (최근 14일, 템 가치)
   const all14 = dayList(14);
